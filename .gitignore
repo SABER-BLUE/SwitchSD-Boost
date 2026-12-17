@@ -1,0 +1,17 @@
+/build/
+/dist-idle166/
+/release/
+*.o
+*.elf
+*.map
+*.log
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+/DDR_*.TXT
+*.keys
+*.pem
+.env

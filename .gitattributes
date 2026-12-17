@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.kip binary
+*.kipm binary
+prebuilt/markers/*.TXT binary
+prebuilt/compare.html -text
