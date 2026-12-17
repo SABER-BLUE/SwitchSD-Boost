@@ -2,7 +2,9 @@
 
 **DDR166 Idle V3** · Atmosphère 1.12.3 · Nintendo Switch emuMMC · GPL-2.0-only
 
-An experimental emuMMC microSD driver that targets 166.4 MHz DDR transfers, restores the SDMMC1 clock source when idle, and checks the controller state before resuming I/O.
+An experimental high-speed microSD driver for Nintendo Switch Atmosphère emuMMC, featuring DDR166, DDR200 research, hardware-level tuning, and sleep/wake recovery.
+
+This release targets 166.4 MHz DDR transfers. DDR200 is a research goal and is disabled in the V3 binaries.
 
 [中文安装与回退](#安装与回退) · [English instructions](docs/EN.md) · [源码构建](docs/BUILD.md) · [发行记录](CHANGELOG.md)
 
