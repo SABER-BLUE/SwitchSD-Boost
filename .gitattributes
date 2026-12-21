@@ -3,3 +3,6 @@
 *.kipm binary
 prebuilt/markers/*.TXT binary
 prebuilt/compare.html -text
+*.zip binary
+direct-r9/overlay/libtesla/LICENSE -text
+direct-r9/overlay/libtesla/include/stb_truetype.h -text

@@ -15,3 +15,7 @@ Thumbs.db
 *.keys
 *.pem
 .env
+/direct-r9/build/
+/direct-r9/dist-idle166/
+/direct-r9/overlay/build/
+/direct-r9/release/
