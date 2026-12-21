@@ -42,9 +42,33 @@ static unsigned v2_mode(v2_regs r)
 #include "v3.inc"
 #endif
 
+#ifdef EMUMMC_CONTROL
+static void trace_finish(void);
+static u32 trace_hash(const u8 *b) {
+    u32 h=2166136261u;
+    for(unsigned i=0;i<8192;i++) h=(h^b[i])*16777619u;
+    return h;
+}
+static void trace_regs(u32 *a,v2_regs r) {
+    a[0]=r.src;a[1]=r.pll;a[2]=r.ctl;a[3]=r.clk;a[4]=r.tap;
+}
+#endif
 void v2_open_begin(void)
 {
-    if (v2.tries) return; // Preserve the pair associated with recovery.
+#ifdef EMUMMC_CONTROL
+    // A manual ON which has not committed cannot cross a controller reopen.
+    // Leave a trained DDR session intact. Never request another CMD6 here.
+    if (v2.armed || deep.lower==ARM_ON166) {
+        v2.armed=false;
+        deep.lower=0;
+        deep.cap=104;
+        result166=14;
+    }
+#endif
+    if (v2.tries) return;
+#ifdef EMUMMC_CONTROL
+    if(deep.fast) return;
+#endif // Preserve the pair associated with recovery.
     v2.armed = false;
     v2.before = v2_read_regs();
     v2.generation = attempts;
@@ -53,6 +77,9 @@ void v2_open_begin(void)
 void v2_open_end(bool ok)
 {
     if (v2.tries) return;
+#ifdef EMUMMC_CONTROL
+    if(deep.fast) return;
+#endif
     v2.after = v2_read_regs();
     if (!ok || !custom_driver || v2.generation != attempts ||
 #ifdef EMUMMC_DDR200_V4
@@ -62,12 +89,7 @@ void v2_open_end(bool ok)
         v2_mode(v2.before) != 200) return;
     if (v2_mode(v2.after) == 104) v2.changed++;
 #endif
-    v2.armed = true;
-#ifdef EMUMMC_DDR200_V3
-    v3_start();
-#else
-    v2.budget = 8;
-#endif
+    v2.armed=false; // Opening the host alone must never arm promotion.
 }
 
 bool v2_blocked(void) { return v2.blocked != 0; }
@@ -83,6 +105,76 @@ bool v2_owns_card(void) {
 bool v2_before_read(void)
 {
     if (v2.blocked) return false;
+#ifdef EMUMMC_CONTROL
+    // R7: only an explicit request can start a normal mode transition.
+    // Host timing recovery happens in wake166_ready on reads and writes.
+    // R3: the first read after arming can fail and succeed on retry.
+    // Do not let that retry qualify a stale promotion. Leave downshifts intact.
+    if ((deep.lower==ARM_ON166 || v2.armed) && (fault166() || deep.compare_err)) {
+        if(deep.lower==ARM_ON166)deep.lower=0;
+        v2.armed=false;
+        if(sd_storage.csd.busspeed==104)deep.cap=104;
+        result166=12;
+    }
+    if((deep.lower==LOWER_OFF166 || deep.lower==ARM_ON166) && get_tmr_us()-lower_started>15000000ULL){
+        deep.lower=0;result166=14;
+    }
+    if (deep.lower || deep.trip) {
+        v2.armed=false;
+        if (sd_storage.csd.busspeed>104) {
+            if (deep.lower!=LOWER_OFF166 && !deep.trip) {
+                deep.lower=0;
+                result166=12;
+                return true;
+            }
+            v2_regs host=v2_read_regs();
+            if (!host.pll || !sdmmc_get_sd_inserted() || deep.idle_error || deep.resume_reason ||
+                !(sd_sdmmc.regs->prnsts & SDHCI_DATA_0_LVL_MASK) ||
+                (sd_sdmmc.regs->prnsts & V3_BUSY_BITS)) return true;
+            // An explicit OFF coinciding with native SDR timing need not
+            // restore DDR timing first. Retain all manual OFF checks.
+            if(v2_mode(host)==104 && (host.ctl&0x7f)==11){
+                if(!wake166_sdr_boundary(&sd_storage)){
+                    latch166(3);
+                    return false;
+                }
+            } else if (!boost_prepare_lower(&sd_storage)) return true;
+            u8 id[sizeof(sd_storage.raw_cid)];
+            memcpy(id,sd_storage.raw_cid,sizeof(id));
+            u32 size=sd_storage.sec_cnt;
+            if (!nx_sd_initialize(true) || !sd_storage.initialized || !sd_storage.csd.busspeed ||
+                sd_storage.csd.busspeed>104 || size!=sd_storage.sec_cnt ||
+                memcmp(id,sd_storage.raw_cid,sizeof(id)) ||
+                (sd_storage.csd.busspeed==104 && v2_mode(v2_read_regs())!=104)) {
+                v2.blocked=1;
+                v2.state=3;
+                return false;
+            }
+            deep.cap=104;
+            deep.parked=deep.fast=0;
+            deep.inplace=0;
+            deep.phase166=PH_BACK104;
+            v2.state=2;
+        }
+        if(deep.lower==ARM_ON166 && !deep.trip && sd_storage.csd.busspeed==104 &&
+           !deep.read_errors && !deep.write_errors && !deep.drift && !deep.compare_err){
+            deep.cap=166;deep.fast=deep.probe=deep.confirmed=deep.tune_stop=0;
+            deep.locked_trim=deep.locked_tap=deep.scan_trim=deep.scan_n=0;
+            deep.compare_ok=deep.compare_err=0;
+            v2.state=0;
+            v2.generation=attempts;
+            v2.armed=true;
+            v3_start();
+        }
+        deep.reduced=1;
+        deep.lower=0;
+        return true;
+    }
+    if (deep.cap!=166) v2.armed=false;
+    if (v2.armed && get_tmr_us()-lower_started>=15000000ULL){
+        v2.armed=false;deep.cap=104;result166=14;
+    }
+#endif
     if (!v2.armed) return true;
 #ifdef EMUMMC_DDR200_V3
     if (!v3_ready()) return true;
@@ -120,11 +212,21 @@ bool v2_before_read(void)
 #endif
     v2.armed = true; // Collect a new post-command idle sample on the reference read.
     v3.good = false;
+#ifdef EMUMMC_CONTROL
+    u32 read_start=(u32)get_tmr_us();
+#endif
     if (!v4_probe(&sd_storage,baseline)) {
         v2.armed = false;
         deep.probe = 1;
         return true;
     }
+#ifdef EMUMMC_CONTROL
+    if(deep.trace.active) {
+        deep.trace.base_us=(u32)get_tmr_us()-read_start;
+        deep.trace.base_hash=trace_hash(baseline);
+        suite.base56=baseline;suite.scratch56=verify;
+    }
+#endif
     // Recheck idle with the card clock running after the baseline read.
     v3.next = 0;
     bool still_idle = v3_ready();
@@ -134,6 +236,14 @@ bool v2_before_read(void)
         return true;
     }
 #endif
+    if(fault166() || deep.compare_err){
+        deep.cap=104;
+        result166=12;
+        return true;
+    }
+    // Each physical attempt starts from a new, checked SDR reference.
+    deep.train_reason=deep.tune_stop=deep.probe=0;
+    deep.phase166=PH_VERIFY;
     v2.tries++;
     u8 cid[sizeof(sd_storage.raw_cid)];
     memcpy(cid,sd_storage.raw_cid,sizeof(cid));
@@ -142,6 +252,8 @@ bool v2_before_read(void)
 #ifdef EMUMMC_DDR200_V4
     bool ok = nx_sd_promote();
     v2.restored = v2_read_regs();
+#ifdef EMUMMC_CONTROL
+#endif
     if (ok && sd_storage.initialized && sectors == sd_storage.sec_cnt &&
         !memcmp(cid,sd_storage.raw_cid,sizeof(cid))) {
         unsigned speed = sd_storage.csd.busspeed;
@@ -150,7 +262,11 @@ bool v2_before_read(void)
                 (v2.restored.clk & SDHCI_CLOCK_CARD_EN) && v2.restored.tap == deep.tap &&
 #ifdef EMUMMC_DDR200_V8
 #ifdef EMUMMC_FIXED_DDR166
+                #ifdef EMUMMC_CONTROL
+                speed==166 && !deep.fast && sd_sdmmc.divisor==166400 &&
+#else
                 speed==166 && sd_sdmmc.divisor==166400 &&
+#endif
 #else
                 speed==200 &&
 #endif
@@ -158,10 +274,19 @@ bool v2_before_read(void)
             for (unsigned i=0;verified && i<4;i++) {
                 // Pre-fill with the inverse so a stale DMA buffer cannot pass.
                 for (unsigned k=0;k<sizeof(verify);k++) verify[k]=(u8)~baseline[k];
+#ifdef EMUMMC_CONTROL
+                read_start=(u32)get_tmr_us();
+#endif
                 if (!v4_probe(&sd_storage,verify)) deep.compare_err=1;
                 else if (memcmp(baseline,verify,4096)) deep.compare_err=2;
                 else if (memcmp(baseline+4096,verify+4096,4096)) deep.compare_err=3;
                 else deep.compare_ok++;
+#ifdef EMUMMC_CONTROL
+                if(deep.trace.active) {
+                    deep.trace.read_us[i]=(u32)get_tmr_us()-read_start;
+                    if(deep.compare_err!=1) deep.trace.read_hash[i]=trace_hash(verify);
+                }
+#endif
                 verified=!deep.compare_err;
             }
 #else
@@ -174,18 +299,30 @@ bool v2_before_read(void)
 #endif
 #endif
             deep.probe = verified ? 3 : 4;
+#ifdef EMUMMC_CONTROL
+#endif
             if (!verified) {
                 ok = nx_sd_init_retry(true);
                 v2.restored = v2_read_regs();
+                if(ok && sd_storage.csd.busspeed>104) ok=false;
             }
         }
         if (ok && sd_storage.csd.busspeed <= 104) {
 #ifdef EMUMMC_DDR200_V8
             for (unsigned k=0;k<sizeof(verify);k++) verify[k]=(u8)~baseline[k];
 #endif
+#ifdef EMUMMC_CONTROL
+            read_start=(u32)get_tmr_us();
+#endif
             ok = sd_storage.initialized && sectors == sd_storage.sec_cnt &&
                  !memcmp(cid,sd_storage.raw_cid,sizeof(cid)) &&
                  v4_probe(&sd_storage,verify) && !memcmp(baseline,verify,sizeof(baseline));
+#ifdef EMUMMC_CONTROL
+            if(deep.trace.active && ok) {
+                deep.trace.back_hash=trace_hash(verify);
+                deep.trace.back_us=(u32)get_tmr_us()-read_start;
+            }
+#endif
             if (!deep.probe) deep.probe = ok ? 5 : 6;
         }
     } else ok = false;
@@ -207,6 +344,26 @@ bool v2_before_read(void)
         v2.state = 3;
         return false;
     }
+#ifdef EMUMMC_CONTROL
+    // At most one clean CMD19 data-ready timeout per explicit ON. The
+    // failed DDR session has ended, and both CID and the SDR readback match.
+    // Yield to the caller first. A new SDR transfer and idle check, baseline,
+    // CMD6, all 12 passes and four comparisons are still required.
+    if (deep.tune_stop==6 && deep.train_reason==3 && !deep.train_irq &&
+        !deep.train_retry && deep.phase166==PH_VERIFY && last_op==166 &&
+        deep.probe==5 && sd_storage.csd.busspeed==104 && !fault166() &&
+        !deep.compare_err && get_tmr_us()-lower_started<10000000ULL) {
+        deep.train_retry=1;
+        deep.tune_stop=0; // do not mask a new SDR baseline failure with E106
+        deep.phase166=PH_ARM104;
+        v2.generation=attempts;
+        v2.armed=true;
+        v3_start();
+        return true;
+    }
+    deep.phase166=sd_storage.csd.busspeed==166?PH_DDR166:PH_FALLBACK;
+    if(sd_storage.csd.busspeed!=166) deep.cap=104;
+#endif
     v2.state = sd_storage.csd.busspeed == 200 ? 1 : 2;
 #ifdef EMUMMC_DDR200_V4
     if (sd_storage.csd.busspeed == 166) v2.state = 4;

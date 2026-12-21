@@ -1,4 +1,4 @@
-name: V3 host checks
+name: R10 host checks
 on: [push, pull_request]
 permissions:
   contents: read

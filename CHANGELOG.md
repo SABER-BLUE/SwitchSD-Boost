@@ -1,3 +1,10 @@
+# SwitchSD-Boost v1.0.0 · Direct R10
+
+- 首个 GitHub Release，提供中英文完整安装包和 Ultrahand 1.0.4。
+- 开机默认 SDR104，支持手动开关 DDR166 和查看当前协议。
+- 记录运行读错和重试结果。重新升档时，符合恢复条件的单次采样超时可重新完整训练一次。
+- 待机稳定性和实际提速仍需实机验证。详见 [R10 说明](docs/R10.md)。
+
 # SwitchSD-Boost DDR166 Idle V3
 
 2026-12-17 · Suggested tag `ddr166-idle-v3`

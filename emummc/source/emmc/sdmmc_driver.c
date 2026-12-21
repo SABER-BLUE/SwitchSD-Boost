@@ -620,19 +620,109 @@ static void _sdmmc_send_tuning_cmd(sdmmc_t *sdmmc, u32 cmd)
 	_sdmmc_send_cmd(sdmmc, &cmdbuf, true);
 }
 
+#ifdef EMUMMC_CONTROL
+static void trace_failure(sdmmc_t *h,u32 cmd,u32 tap,u32 why) {
+    trace46 *t=&deep.trace;
+    if(!t->active || t->why || cmd!=MMC_SEND_TUNING_BLOCK || h->id!=SDMMC_1 || tap>=128) return;
+    t->why=why;t->failed=tap;t->pass=deep.stages*4+deep.rounds+1;
+    t->irq=((u32)h->regs->errintsts<<16)|h->regs->norintsts;
+    t->present=h->regs->prnsts;t->ctl=h->regs->hostctl2;t->vendor=h->regs->venerrintsts;
+}
+#endif
+#ifdef EMUMMC_DDR_PANEL
+// Keep this independent of lab traces and of the rolling scan counters.
+// Capture the failure before resetting the host or falling back to SDR.
+static void train_failure166(sdmmc_t *h,u32 tap,u32 reason)
+{
+    deep.train_reason=reason;
+    deep.train_pass=deep.stages*4+deep.rounds+1;
+    deep.train_tap=tap;
+    deep.train_irq=h->regs->errintsts;
+    if (h->regs->norintsts & SDHCI_INT_ERROR) deep.train_irq|=0x10000;
+}
+#endif
 static int _sdmmc_tuning_execute_once(sdmmc_t *sdmmc, u32 cmd, u32 tap)
 {
-	if (sdmmc->powersave_enabled)
-		return 0;
-	if (!_sdmmc_wait_cmd_data_inhibit(sdmmc, true))
-		return 0;
+#ifdef EMUMMC_CONTROL
+#ifdef EMUMMC_DDR_PANEL
+    const bool manual166 = sdmmc->id==SDMMC_1 && cmd==MMC_SEND_TUNING_BLOCK &&
+        tap<128 && !deep.fast && deep.phase166==PH_VERIFY;
+#endif
+    const int measured=deep.trace.active && sdmmc->id==SDMMC_1 && cmd==MMC_SEND_TUNING_BLOCK && tap<128;
+    const int sweep53=measured && suite.window53 && deep.trace.extra && deep.trace.extra<=CASES51+1;
+    const unsigned lab59=sweep53 && suite.job59 && suite.mode59 && suite.mode59<=8;
+    const unsigned profile=lab59?suite.mode59-1:7;
+    // Pass 1 only. Each nibble = EXEC | (TUNED << 1) plus validity flag.
+    // Never use snapshots as a training decision. No probes on replay.
+    u32 *state61=0;
+    if(lab59 && deep.trace.extra<=CASES51 && !deep.rounds && (tap==41 || tap==83)){
+        state61=&suite.state61[deep.trace.extra-1][tap==83];
+        *state61=0;
+    }
+#define STATE61(n) do { if(state61)*state61|=(8u|((sdmmc->regs->hostctl2>>6)&3u))<<(4*(n)); } while(0)
+    // Only two sentinels on pass four. No timestamp probes during confirmation.
+    u32 *stamp=0;
+    u32 origin=0;
+    if(lab59 && deep.trace.extra<=CASES51 && deep.rounds==3 && (tap==41 || tap==83))
+        stamp=&suite.obs[deep.trace.extra-1][tap==41?12:14];
+#define MARK59(n) do { if(stamp){ \
+    u32 elapsed=(u32)get_tmr_us()-origin; \
+    stamp[(n)/4]|=(elapsed>255?255:elapsed)<<(8*((n)%4)); \
+} } while(0)
+    // Direct PHY sweep only. Leave state and timing sentinels on the original path.
+    const int compact64=lab59 && suite.direct && (suite.cfg62>>17)>=2 &&
+        !state61 && !stamp && !deep.trace.tap_wait && !deep.trace.gate_wait &&
+        deep.trace.pre_reset==1 && !deep.trace.post_reset && !deep.trace.late;
+    if (measured) {
+        if(sdmmc->powersave_enabled) {trace_failure(sdmmc,cmd,tap,1);return 0;}
+        if(!_sdmmc_wait_cmd_data_inhibit(sdmmc,true)) {trace_failure(sdmmc,cmd,tap,2);return 0;}
+        goto trace_ready;
+    }
+#endif
+    if (sdmmc->powersave_enabled || !_sdmmc_wait_cmd_data_inhibit(sdmmc, true)) {
+#ifdef EMUMMC_DDR_PANEL
+        if (manual166) train_failure166(sdmmc,tap,sdmmc->powersave_enabled?1:2);
+#endif
+        return 0;
+    }
 
+#ifdef EMUMMC_CONTROL
+trace_ready:
+    STATE61(0);
+    if(stamp){
+        origin=(u32)get_tmr_us();
+        stamp[0]=0;stamp[1]=((tap==41?0xa0u:0xb0u)|profile)<<24;
+    }
+#endif
 	_sdmmc_setup_read_small_block(sdmmc);
 
 	sdmmc->regs->norintstsen |= SDHCI_INT_DATA_AVAIL;
 	sdmmc->regs->norintsts = sdmmc->regs->norintsts;
 	sdmmc->regs->clkcon &= ~SDHCI_CLOCK_CARD_EN;
 
+#ifdef EMUMMC_CONTROL
+#ifdef EMUMMC_DDR_PANEL
+    if (manual166) {
+        _sdmmc_commit_changes(sdmmc);
+        if (sdmmc->regs->clkcon & SDHCI_CLOCK_CARD_EN) {
+            train_failure166(sdmmc,tap,4);
+            sdmmc->regs->norintstsen &= ~SDHCI_INT_DATA_AVAIL;
+            _sdmmc_commit_changes(sdmmc);
+            return 0;
+        }
+    }
+#endif
+    if(sweep53 && deep.trace.gate_wait){
+        _sdmmc_commit_changes(sdmmc);
+        if(sdmmc->regs->clkcon & SDHCI_CLOCK_CARD_EN){
+            trace_failure(sdmmc,cmd,tap,4);
+            sdmmc->regs->norintstsen &= ~SDHCI_INT_DATA_AVAIL;
+            _sdmmc_commit_changes(sdmmc);
+            return 0;
+        }
+        usleep(deep.trace.gate_wait);
+    }
+#endif
 	// In manual tuning mode, drive the selected sample tap explicitly.
 	if (tap != SDMMC_HW_TAP_TUNING)
 	{
@@ -641,35 +731,113 @@ static int _sdmmc_tuning_execute_once(sdmmc_t *sdmmc, u32 cmd, u32 tap)
 #ifdef EMUMMC_DDR200_V8
 		if (sdmmc->id==SDMMC_1 && cmd==MMC_SEND_TUNING_BLOCK && deep.stages<3) {
 			deep.samples[deep.stages]++;
-			if (((sdmmc->regs->venclkctl>>16)&255)!=tap)
+#ifdef EMUMMC_CONTROL
+            if(!lab59)
+#endif
+            if (((sdmmc->regs->venclkctl>>16)&255)!=tap)
 				deep.pre_bad[deep.stages]++;
 		}
 #endif
 		sdmmc->regs->ventunctl0 |= TEGRA_MMC_VNDR_TUN_CTRL0_TAP_VAL_UPDATED_BY_HW;
 	}
 
+#ifdef EMUMMC_CONTROL
+#ifdef EMUMMC_DDR200_V8
+    if(lab59 && !compact64 && deep.stages<3 && ((sdmmc->regs->venclkctl>>16)&255)!=tap)
+        deep.pre_bad[deep.stages]++;
+#endif
+    STATE61(1);
+    MARK59(0);
+#ifdef EMUMMC_DDR_PANEL
+    // The original settle delay was active for lab profiles only.
+    if (manual166) {
+        _sdmmc_commit_changes(sdmmc);
+        usleep(2);
+    }
+#endif
+    // Flush the manual tap write before issuing CMD19 on the application CPU.
+    if ((deep.fast || deep.trace.extra) && (!deep.trace.extra || deep.trace.tap_wait) && sdmmc->id==SDMMC_1 && cmd==MMC_SEND_TUNING_BLOCK && tap!=SDMMC_HW_TAP_TUNING) {
+        _sdmmc_commit_changes(sdmmc);
+        usleep(deep.trace.extra ? deep.trace.tap_wait : 2);
+    }
+#endif
 	_sdmmc_send_tuning_cmd(sdmmc, cmd);
 	_sdmmc_commit_changes(sdmmc);
+#ifdef EMUMMC_CONTROL
+    STATE61(2);
+    MARK59(1);
+    usleep(sweep53 ? deep.trace.pre_reset : 1);
+#else
 	usleep(1);
-
+#endif
 	_sdmmc_reset(sdmmc);
+#ifdef EMUMMC_CONTROL
+    STATE61(3);
+    MARK59(2);
+    if(sweep53 && deep.trace.post_reset) usleep(deep.trace.post_reset);
+#endif
 
 	sdmmc->regs->clkcon |= SDHCI_CLOCK_CARD_EN;
 	_sdmmc_commit_changes(sdmmc);
 
+#ifdef EMUMMC_CONTROL
+    STATE61(4);
+    MARK59(3);
+#endif
 	u64 timeout = get_tmr_us() + 5000;
 	while (get_tmr_us() < timeout)
 	{
 		if (sdmmc->regs->norintsts & SDHCI_INT_DATA_AVAIL)
 		{
+#ifdef EMUMMC_CONTROL
+            STATE61(5);
+    MARK59(4);
+            if(!compact64 && deep.trace.extra && tap<128) {
+                u32 *o=suite.obs[deep.trace.extra-1];
+                if( (sdmmc->regs->hostctl2 & SDHCI_CTRL_TUNED_CLK))deep.trace.early++;
+                o[10]|=((u32)sdmmc->regs->errintsts<<16)|sdmmc->regs->norintsts;
+                o[11]|=sdmmc->regs->venerrintsts;
+                if(!lab59 && !deep.rounds && (tap==41 || tap==83)){
+                    unsigned k=tap==41?12:14;
+                    o[k]=sdmmc->regs->ventunsts0;
+                    o[k+1]=sdmmc->regs->ventunsts1;
+                }
+            }
+            if(deep.trace.extra && deep.trace.late) usleep(deep.trace.late);
+#endif
 			sdmmc->regs->norintsts = SDHCI_INT_DATA_AVAIL;
 			sdmmc->regs->norintstsen &= ~SDHCI_INT_DATA_AVAIL;
 			_sdmmc_commit_changes(sdmmc);
-			usleep((1000 * 8 + sdmmc->divisor - 1) / sdmmc->divisor);
-			return 1;
+#ifdef EMUMMC_CONTROL
+            STATE61(6);
+    MARK59(5);
+
+#endif
+            usleep((1000 * 8 + sdmmc->divisor - 1) / sdmmc->divisor);
+#ifdef EMUMMC_CONTROL
+            // The caller checks the programmed tap and TUNED after the transfer.
+            // Never skip the IRQ error gate, including during confirmation.
+            if(compact64){
+                unsigned idx=deep.trace.extra-1;
+                if(idx<CASES51)suite.compact64[idx/8]++;
+                suite.obs[idx][10]|=((u32)sdmmc->regs->errintsts<<16)|sdmmc->regs->norintsts;
+                suite.obs[idx][11]|=sdmmc->regs->venerrintsts;
+            }
+            STATE61(7);
+    MARK59(6);
+#undef STATE61
+#undef MARK59
+#endif
+            return 1;
 		}
 	}
 
+#ifdef EMUMMC_CONTROL
+#ifdef EMUMMC_DDR_PANEL
+    if (manual166) train_failure166(sdmmc,tap,3);
+#endif
+    trace_failure(sdmmc,cmd,tap,3);
+#endif
 	_sdmmc_reset(sdmmc);
 
 	sdmmc->regs->norintstsen &= ~SDHCI_INT_DATA_AVAIL;
@@ -683,6 +851,9 @@ typedef struct _sdmmc_manual_tuning_t
 {
 	u32 result[8];
 	u32 num_iter;
+#ifdef EMUMMC_CONTROL
+    u32 target;
+#endif
 } sdmmc_manual_tuning_t;
 
 static int _sdmmc_manual_tuning_set_tap(sdmmc_t *sdmmc, const sdmmc_manual_tuning_t *tuning)
@@ -707,7 +878,16 @@ static int _sdmmc_manual_tuning_set_tap(sdmmc_t *sdmmc, const sdmmc_manual_tunin
 
 #ifdef EMUMMC_DDR200_DEEP
 	deep.window = best_size;
-	deep.tap = best_tap;
+#ifdef EMUMMC_CONTROL
+    if (deep.fast && tuning->target && best_size>=SDMMC_SAMPLE_WIN_SIZE_MIN) {
+        u32 left=best_tap-(best_size-1)/2, target=tuning->target;
+        if((target!=83 && target!=41) || target<left+3 || target+3>=left+best_size ||
+           !(tuning->result[target/32]&BIT(target%32))) return 0;
+        deep.fastwin=left;
+        best_tap=target;
+    }
+#endif
+    deep.tap = best_tap;
 #endif
 	if (best_size < SDMMC_SAMPLE_WIN_SIZE_MIN)
 		return 0;
@@ -737,7 +917,10 @@ static int _sdmmc_manual_tuning_set_tap(sdmmc_t *sdmmc, const sdmmc_manual_tunin
 static int _sdmmc_tuning_execute_ddr200(sdmmc_t *sdmmc)
 {
 #ifdef EMUMMC_DDR200_V4
-	return v4_train(sdmmc);
+#ifdef EMUMMC_CONTROL
+    if (deep.fast) return 0; // Offline control has no fast training path.
+#endif
+    return v4_train(sdmmc);
 #else
 	sdmmc_manual_tuning_t manual_tuning = { 0 };
 	manual_tuning.num_iter = 128;
@@ -1023,7 +1206,7 @@ int sdmmc_stop_transmission(sdmmc_t *sdmmc, u32 *rsp)
 	return result;
 }
 
-static int _sdmmc_config_dma(sdmmc_t *sdmmc, u32 *blkcnt_out, sdmmc_req_t *req)
+static int _sdmmc_config_dma(sdmmc_t *sdmmc, u32 *blkcnt_out, sdmmc_req_t *req, bool partial_read)
 {
 	if (!req->blksize || !req->num_sectors)
 		return 0;
@@ -1032,12 +1215,17 @@ static int _sdmmc_config_dma(sdmmc_t *sdmmc, u32 *blkcnt_out, sdmmc_req_t *req)
 	if (blkcnt >= 0xFFFF)
 		blkcnt = 0xFFFF;
 
+    if (!_current_accessor || !_current_accessor->parent || !req->buf) return 0;
 	u64 admaaddr = (u64)sdmmc_calculate_dma_addr(_current_accessor, req->buf, blkcnt);
 	if (!admaaddr)
 	{
 		// buf is on a heap
 		int dma_idx = sdmmc_calculate_fitting_dma_index(_current_accessor, blkcnt);
-		admaaddr = (u64)&_current_accessor->parent->dmaBuffers[dma_idx].device_addr_buffer_masked[0];
+        // Index zero is also returned for "no fit". Never use stale copy state.
+        sdmmc_dma_buffer_t *slot = &_current_accessor->parent->dmaBuffers[dma_idx];
+        if (!sdmmc_memcpy_buf || !slot->device_addr_buffer ||
+            (u64)req->blksize * blkcnt > slot->device_addr_buffer_size) return 0;
+        admaaddr = (u64)slot->device_addr_buffer_masked;
 #ifdef EMUMMC_DDR200_DEEP
 		if (sdmmc->id == SDMMC_1 && req->blksize == 512) deep.bounce++;
 #endif
@@ -1045,8 +1233,18 @@ static int _sdmmc_config_dma(sdmmc_t *sdmmc, u32 *blkcnt_out, sdmmc_req_t *req)
 	}
 
 	// Check alignment.
-	if (admaaddr & 7)
+	if (!admaaddr || (admaaddr & 7))
 		return 0;
+#ifdef EMUMMC_DDR_PANEL
+    // Only CMD18 via the block loop accepts partial completion. Keep reads
+    // within the current 512 KiB SDMA window when sector aligned.
+    if (partial_read && sdmmc->id==SDMMC_1 && sdmmc->divisor==166400 && deep.phase166==PH_DDR166 &&
+        !req->is_write && req->is_auto_cmd12 && req->is_multi_block &&
+        req->blksize==512 && !(admaaddr & 511)) {
+        u32 room=(0x80000u-(admaaddr & 0x7ffffu)) >> 9;
+        if (blkcnt>room) blkcnt=room;
+    }
+#endif
 
     sdmmc->regs->admaaddr = admaaddr & 0xFFFFFFFFF;
     sdmmc->regs->admaaddr_hi = (admaaddr >> 32) & 0xFFFFFFFFF;
@@ -1113,9 +1311,15 @@ static int _sdmmc_update_dma(sdmmc_t *sdmmc)
 	return 0;
 }
 
+#ifdef EMUMMC_DDR_PANEL
+#define READ_STAGE(n) do { if (sdmmc->id==SDMMC_1) deep.io_stage=(n); } while (0)
+#else
+#define READ_STAGE(n) ((void)0)
+#endif
 static int _sdmmc_execute_cmd_inner(sdmmc_t *sdmmc, sdmmc_cmd_t *cmd, sdmmc_req_t *req, u32 *blkcnt_out)
 {
 	int has_req_or_check_busy = req || cmd->check_busy;
+	READ_STAGE(1);
 	if (!_sdmmc_wait_cmd_data_inhibit(sdmmc, has_req_or_check_busy))
 		return 0;
 
@@ -1123,7 +1327,8 @@ static int _sdmmc_execute_cmd_inner(sdmmc_t *sdmmc, sdmmc_cmd_t *cmd, sdmmc_req_
 	bool is_data_present = false;
 	if (req)
 	{
-		if (!_sdmmc_config_dma(sdmmc, &blkcnt, req))
+		READ_STAGE(2);
+		if (!_sdmmc_config_dma(sdmmc, &blkcnt, req, blkcnt_out && cmd->cmd==MMC_READ_MULTIPLE_BLOCK))
 			return 0;
 
 		if(!sdmmc_memcpy_buf)
@@ -1148,6 +1353,7 @@ static int _sdmmc_execute_cmd_inner(sdmmc_t *sdmmc, sdmmc_cmd_t *cmd, sdmmc_req_
 
 	_sdmmc_enable_interrupts(sdmmc);
 
+	READ_STAGE(3);
 	if (!_sdmmc_send_cmd(sdmmc, cmd, is_data_present))
 		return 0;
 #ifdef EMUMMC_DDR200_V2
@@ -1156,6 +1362,7 @@ static int _sdmmc_execute_cmd_inner(sdmmc_t *sdmmc, sdmmc_cmd_t *cmd, sdmmc_req_
 		v2_transfer(blkcnt);
 #endif
 
+	READ_STAGE(4);
 	int result = _sdmmc_wait_response(sdmmc);
 DPRINTF("rsp(%d): %08X, %08X, %08X, %08X\n", result,
 		sdmmc->regs->rspreg0, sdmmc->regs->rspreg1, sdmmc->regs->rspreg2, sdmmc->regs->rspreg3);
@@ -1167,8 +1374,10 @@ DPRINTF("rsp(%d): %08X, %08X, %08X, %08X\n", result,
 			result = _sdmmc_cache_rsp(sdmmc, sdmmc->rsp, 0x10, cmd->rsp_type);
 		}
 
-		if (req && result)
+		if (req && result) {
+			READ_STAGE(5);
 			result = _sdmmc_update_dma(sdmmc);
+		}
 	}
 
 	_sdmmc_mask_interrupts(sdmmc);
@@ -1201,12 +1410,16 @@ DPRINTF("rsp(%d): %08X, %08X, %08X, %08X\n", result,
 				sdmmc->rsp3 = sdmmc->regs->rspreg3;
 		}
 
-		if (cmd->check_busy || req)
+		if (cmd->check_busy || req) {
+			READ_STAGE(6);
 			return _sdmmc_wait_card_busy(sdmmc);
+		}
 	}
 
 	return result;
 }
+
+#undef READ_STAGE
 
 int sdmmc_get_sd_power_enabled()
 {

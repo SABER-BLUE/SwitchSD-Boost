@@ -1,5 +1,7 @@
 * text=auto eol=lf
 *.kip binary
 *.kipm binary
-prebuilt/markers/*.TXT binary
-prebuilt/compare.html -text
+*.ovl binary
+prebuilt/Hekate/S166.* binary
+overlay/libtesla/LICENSE -text
+overlay/libtesla/include/stb_truetype.h -text

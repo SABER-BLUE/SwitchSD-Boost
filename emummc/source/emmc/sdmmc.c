@@ -22,6 +22,7 @@
 #include "sdmmc.h"
 #ifdef EMUMMC_DDR200_V5
 #include "../soc/clock.h"
+#include "../soc/pinmux.h"
 #include "../soc/t210.h"
 #endif
 #include "mmc.h"
@@ -269,10 +270,14 @@ static int _sdmmc_storage_readwrite_ex(sdmmc_storage_t *storage, u32 *blkcnt_out
 {
 #ifdef EMUMMC_DDR200_V5
 #ifdef EMUMMC_WAKE166
-	if (storage->sdmmc->id==SDMMC_1 && storage->csd.busspeed==166 &&
+	if (storage->sdmmc->id==SDMMC_1 && storage->csd.busspeed==LAB_SPEED &&
 	    !wake166_ready(storage)) {
-		deep.drift++;
-		return 0;
+        deep.drift++;
+#ifdef EMUMMC_DDR_PANEL
+        if(!deep.idle_error && !deep.resume_reason)latch166(3);
+        else (void)fault166();
+#endif
+        return 0;
 	}
 #endif
 	// Refuse a data command if the controller no longer matches the trained profile.
@@ -290,8 +295,12 @@ static int _sdmmc_storage_readwrite_ex(sdmmc_storage_t *storage, u32 *blkcnt_out
 		    (h->regs->autocalsts & 0x80000000u) ||
 #endif
 #ifdef EMUMMC_FIXED_DDR166
-		    storage->csd.busspeed != 166 || h->divisor != 166400 ||
-		    CLOCK(CLK_RST_CONTROLLER_CLK_SOURCE_SDMMC1) != 0xe0000004u ||
+		    storage->csd.busspeed != LAB_SPEED || h->divisor != LAB_DIV ||
+            (LAB_FAST && ((deep.trim!=4 && deep.trim!=7 && deep.trim!=6) ||
+                (deep.locked_trim && (deep.trim!=deep.locked_trim || deep.tap!=deep.locked_tap)) ||
+                deep.confirmed<8 ||
+                (h->regs->autocalcfg&0xa0007f7fu)!=0x20000606u || (h->regs->autocalsts&0x80000000u))) ||
+		    CLOCK(CLK_RST_CONTROLLER_CLK_SOURCE_SDMMC1) != LAB_SRC ||
 #else
 		    CLOCK(CLK_RST_CONTROLLER_CLK_SOURCE_SDMMC1) != 0xe0000003u ||
 #endif
@@ -305,8 +314,11 @@ static int _sdmmc_storage_readwrite_ex(sdmmc_storage_t *storage, u32 *blkcnt_out
 		    (h->regs->clkcon & 0xffc7) != 0x107 ||
 #endif
 		    ((h->regs->venclkctl >> 16) & 0x1fff) != (deep.tap | (deep.trim << 8))) {
-			deep.drift++;
-			return 0;
+            deep.drift++;
+#ifdef EMUMMC_DDR_PANEL
+            latch166(4);
+#endif
+            return 0;
 		}
 		deep.checked++;
 	}
@@ -324,8 +336,22 @@ static int _sdmmc_storage_readwrite_ex(sdmmc_storage_t *storage, u32 *blkcnt_out
 	reqbuf.is_multi_block = 1;
 	reqbuf.is_auto_cmd12 = 1;
 
+#ifdef EMUMMC_DDR_PANEL
+    const bool observe = !is_write && storage->sdmmc->id==SDMMC_1 &&
+        deep.phase166==PH_DDR166 && !deep.first_fault166;
+    const u32 before_irq=deep.irq;
+    if (observe) deep.io_stage=0;
+#endif
 	if (!sdmmc_execute_cmd(storage->sdmmc, &cmdbuf, &reqbuf, blkcnt_out))
 	{
+#ifdef EMUMMC_DDR_PANEL
+        // Snapshot before STOP/STATUS can replace the command's interrupt.
+        if (observe) {
+            deep.read_stage=deep.io_stage;
+            deep.read_irq=deep.irq==before_irq ? 0 : deep.irq_last;
+            deep.read_blocks=num_sectors;
+        }
+#endif
 		sdmmc_stop_transmission(storage->sdmmc, &tmp);
 		_sdmmc_storage_get_status(storage, &tmp, 0);
 
@@ -336,6 +362,9 @@ static int _sdmmc_storage_readwrite_ex(sdmmc_storage_t *storage, u32 *blkcnt_out
 }
 
 #ifdef EMUMMC_DDR200_V4
+#ifdef EMUMMC_CONTROL
+#include "boost_read.inc"
+#endif
 // Single non-recursive read for the transition check. Never write the card.
 bool v4_probe(sdmmc_storage_t *storage, void *buf)
 {
@@ -347,7 +376,7 @@ bool v4_probe(sdmmc_storage_t *storage, void *buf)
 	if (!_current_accessor || !_current_accessor->parent) return false;
 	const u32 base=storage->sec_cnt/2+8;
 #ifdef EMUMMC_FIXED_DDR166
-	const u32 step=storage->csd.busspeed==166 ? 8 : 1;
+	const u32 step=storage->csd.busspeed==LAB_SPEED ? 8 : 1;
 #else
 	const u32 step=storage->csd.busspeed==200 ? 8 : 1;
 #endif
@@ -404,6 +433,9 @@ static int _sdmmc_storage_readwrite(sdmmc_storage_t *storage, u32 sector, u32 nu
 	u32 sct_off = sector;
 	u32 sct_total = num_sectors;
 	bool first_reinit = true;
+#ifdef EMUMMC_DDR_PANEL
+    bool first_read_fault=false;
+#endif
 
 	// Exit if not initialized.
 	if (!storage->initialized)
@@ -436,6 +468,13 @@ reinit_try:
 			if (storage->sdmmc->id == SDMMC_1) {
 				if (is_write) deep.write_errors++;
 				else deep.read_errors++;
+#ifdef EMUMMC_DDR_PANEL
+                if (!deep.first_fault166 && fault166()==16301) {
+                    first_read_fault=true;
+                    // The whole request, including remaining blocks, must succeed.
+                    deep.read_outcome=READ_FAILED;
+                }
+#endif
 			}
 #endif
 			msleep(50);
@@ -447,9 +486,9 @@ reinit_try:
 #ifdef EMUMMC_WAKE166
 			// Reinitialization can overwrite the caller's pending DMA buffer.
 			#ifdef EMUMMC_IDLE166
-			if (storage->csd.busspeed==166 && (deep.parked || deep.idle_error)) return 0;
+			if (storage->csd.busspeed==LAB_SPEED && (deep.parked || deep.idle_error)) return 0;
 #endif
-			if (storage->csd.busspeed==166 && (is_write || deep.resume_reason ||
+			if (storage->csd.busspeed==LAB_SPEED && (is_write || deep.resume_reason ||
 		    !clock_sdmmc_is_not_reset_and_enabled(SDMMC_1) || !sdmmc_get_sd_inserted())) return 0;
 #endif
 			int res;
@@ -486,7 +525,10 @@ out:
 		sct_total -= blkcnt;
 		bbuf += 512 * blkcnt;
 	}
-
+#ifdef EMUMMC_DDR_PANEL
+    if (first_read_fault)
+        deep.read_outcome=first_reinit ? READ_RETRIED : READ_REINIT;
+#endif
 	return 1;
 }
 
@@ -1044,6 +1086,10 @@ static int _sd_storage_get_op_cond(sdmmc_storage_t *storage, int is_version_1, i
 			break;
 		if (cond & MMC_CARD_BUSY)
 		{
+#ifdef EMUMMC_CONTROL
+            if(deep.trace.active && suite.job59 && (suite.stage63==1 || suite.stage63==3))
+                suite.ocr63[suite.stage63/2]=cond;
+#endif
 DPRINTF("[SD] cond: %08X, lv: %d\n", cond, bus_low_voltage_support);
 
 			if (cond & SD_OCR_CCS)
@@ -1156,6 +1202,26 @@ int _sd_storage_get_scr(sdmmc_storage_t *storage, u8 *buf)
 	return _sdmmc_storage_check_result(tmp);
 }
 
+#ifdef EMUMMC_CONTROL
+static void record63(sdmmc_storage_t *s,u32 arg,const u8 *b,u32 r1,u32 start,int ok){
+    if(!deep.trace.active || !suite.job59 || s->sdmmc->id!=SDMMC_1 || suite.stage63>=4)return;
+    unsigned stage=suite.stage63,n=suite.counts63[stage]++;
+    if(n>=6)return; // overflow recorded, never permit automatic continuation
+    u32 *p=suite.cmd63[stage][n];
+    p[0]=arg;p[1]=r1;p[2]=(u32)get_tmr_us()-start;
+    p[3]=((u32)s->sdmmc->regs->hostctl2<<16)|s->sdmmc->regs->clkcon;
+    if(!ok){p[0]|=0x40000000u;return;}
+    p[4]=((u32)b[0]<<24)|((u32)b[1]<<16)|((u32)b[15]<<8)|b[16];
+    p[5]=((u32)b[9]<<24)|((u32)b[10]<<16)|((u32)b[11]<<8)|b[13];
+    p[6]=((u32)b[26]<<24)|((u32)b[27]<<16)|((u32)b[28]<<8)|b[29];
+    u32 hash=2166136261u;
+    for(unsigned i=0;i<64;i++)hash=(hash^b[i])*16777619u;
+    p[7]=hash;
+    if(stage==2 && (arg==0xffffff || (arg&0x7fffffff)==0xffffef))
+        memcpy(suite.reply63[arg==0xffffff?0:1+(arg>>31)],b,64);
+}
+#endif
+
 int _sd_storage_switch_get(sdmmc_storage_t *storage, void *buf)
 {
 	sdmmc_cmd_t cmdbuf;
@@ -1169,18 +1235,22 @@ int _sd_storage_switch_get(sdmmc_storage_t *storage, void *buf)
 	reqbuf.is_multi_block = 0;
 	reqbuf.is_auto_cmd12 = 0;
 
-	if (!sdmmc_execute_cmd(storage->sdmmc, &cmdbuf, &reqbuf, 0))
-		return 0;
-
-	u32 tmp = 0;
-	sdmmc_get_rsp(storage->sdmmc, &tmp, 4, SDMMC_RSP_TYPE_1);
-	return _sdmmc_storage_check_result(tmp);
+#ifdef EMUMMC_CONTROL
+    u32 t63=deep.trace.active?(u32)get_tmr_us():0;
+#endif
+    u32 tmp=0;
+    int ok=sdmmc_execute_cmd(storage->sdmmc,&cmdbuf,&reqbuf,0) &&
+        sdmmc_get_rsp(storage->sdmmc,&tmp,4,SDMMC_RSP_TYPE_1) && _sdmmc_storage_check_result(tmp);
+#ifdef EMUMMC_CONTROL
+    record63(storage,0xffffffu,buf,tmp,t63,ok);
+#endif
+    return ok;
 }
 
 int _sd_storage_switch(sdmmc_storage_t *storage, void *buf, int mode, int group, u32 arg)
 {
 	sdmmc_cmd_t cmdbuf;
-	u32 switchcmd = mode << 31 | 0x00FFFFFF;
+	u32 switchcmd = (u32)mode << 31 | 0x00FFFFFF;
 	switchcmd &= ~(0xF << (group * 4));
 	switchcmd |= arg << (group * 4);
 	sdmmc_init_cmd(&cmdbuf, SD_SWITCH, switchcmd, SDMMC_RSP_TYPE_1, 0);
@@ -1193,12 +1263,16 @@ int _sd_storage_switch(sdmmc_storage_t *storage, void *buf, int mode, int group,
 	reqbuf.is_multi_block = 0;
 	reqbuf.is_auto_cmd12 = 0;
 
-	if (!sdmmc_execute_cmd(storage->sdmmc, &cmdbuf, &reqbuf, 0))
-		return 0;
-
-	u32 tmp = 0;
-	sdmmc_get_rsp(storage->sdmmc, &tmp, 4, SDMMC_RSP_TYPE_1);
-	return _sdmmc_storage_check_result(tmp);
+#ifdef EMUMMC_CONTROL
+    u32 t63=deep.trace.active?(u32)get_tmr_us():0;
+#endif
+    u32 tmp=0;
+    int ok=sdmmc_execute_cmd(storage->sdmmc,&cmdbuf,&reqbuf,0) &&
+        sdmmc_get_rsp(storage->sdmmc,&tmp,4,SDMMC_RSP_TYPE_1) && _sdmmc_storage_check_result(tmp);
+#ifdef EMUMMC_CONTROL
+    record63(storage,switchcmd,buf,tmp,t63,ok);
+#endif
+    return ok;
 }
 
 void _sd_storage_set_current_limit(sdmmc_storage_t *storage, u16 current_limit, u8 *buf)
@@ -1299,14 +1373,86 @@ static int v5_setup_drive(sdmmc_storage_t *storage, u8 *buf)
 }
 #endif
 
+#ifdef EMUMMC_CONTROL
+#include "drive54.inc"
+// Called synchronously from a quiesced diagnostic with the storage lock held.
+// Keep the original wake, drift and DMA guards on every single transfer.
+extern sdmmc_storage_t sd_storage;
+int lab56_read(sdmmc_t *h,u32 *p){
+    sdmmc_storage_t *s=&sd_storage;
+    if(!deep.trace.active || !suite.window53 || !suite.base56 || !suite.scratch56 ||
+       s->sdmmc!=h || !s->initialized || !s->is_low_voltage || !s->rca ||
+       s->csd.busspeed!=104 || !wake166_idle(h) || deep.confirmed<8 ||
+       deep.confirmed<deep.minimum || deep.locked_trim || deep.parked || deep.resume_reason ||
+       deep.idle_error || deep.read_errors || deep.write_errors || deep.drift || deep.trip ||
+       deep.trace.why || !deep.cal_runs || deep.cal_failed || deep.missed ||
+       !_sdmmc_storage_check_status(s))return 16;
+    u32 start=get_tmr_us(),err=0;
+    s->csd.busspeed=LAB_SPEED;
+    for(unsigned i=0;i<4;i++){
+        if((u32)get_tmr_us()-deep.trace.start>=2400000 || get_tmr_us()-deep.search_start>=1200000 ||
+           (u32)get_tmr_us()-start>=80000){err=2;break;}
+        if(!wake166_idle(h) || h->regs->errintsts || PINMUX_AUX(PINMUX_AUX_SDMMC1_CLK)!=p[1] ||
+           CLOCK(CLK_RST_CONTROLLER_PLLC4_BASE)!=p[15] ||
+           !(APB_MISC(APB_MISC_GP_SDMMC1_CLK_LPBK_CONTROL)&1) ||
+           (h->regs->autocalcfg&0xa0007f7fu)!=0x20000606u || (h->regs->autocalsts&0x80000000u)){
+            err=16;break;
+        }
+        for(u32 k=0;k<8192;k++)suite.scratch56[k]=(u8)~suite.base56[k];
+        if(!v4_probe(s,suite.scratch56) || h->regs->errintsts){err=17;break;}
+        u32 hash=2166136261u;
+        for(u32 k=0;k<8192;k++)hash=(hash^suite.scratch56[k])*16777619u;
+        p[8+i]=hash;
+        if(memcmp(suite.base56,suite.scratch56,8192)){err=18;break;}
+        p[6]++;
+    }
+    if(!err && (!wake166_idle(h) || !_sdmmc_storage_check_status(s)))err=16;
+    s->csd.busspeed=104; // bookkeeping only. Caller must recover SDR before returning to FS.
+    p[7]=(u32)get_tmr_us()-start;
+    return err;
+}
+#include "entry57.inc"
+static void phase56(sdmmc_t *h,unsigned k){
+    if(!deep.trace.active || !suite.window53)return;
+    u32 *v=suite.transition[!!suite.direct][k];
+    v[0]=CLOCK(CLK_RST_CONTROLLER_CLK_SOURCE_SDMMC1);
+    v[1]=CLOCK(CLK_RST_CONTROLLER_PLLC4_BASE);
+    v[2]=h->regs->venclkctl;v[3]=((u32)h->regs->hostctl2<<16)|h->regs->clkcon;
+    v[4]=PINMUX_AUX(PINMUX_AUX_SDMMC1_CLK)|((APB_MISC(APB_MISC_GP_SDMMC1_CLK_LPBK_CONTROL)&1)<<16);
+    v[5]=h->regs->autocalsts;
+}
+#endif
 static int _sd_storage_enable_ddr200(sdmmc_storage_t *storage, u8 *buf)
 {
 	u32 cmd_system = UHS_DDR200_BUS_SPEED;
 
-	// Check whether the card advertises the DDR200 vendor command system.
+	#ifdef EMUMMC_CONTROL
+    unsigned init63=(deep.trace.active && suite.direct && suite.job59)?suite.cfg62>>17:0;
+    if(init63){
+        if(init63==3)usleep(1000);
+        if(!_sd_storage_switch_get(storage,buf) || !(buf[10]&0x40) ||
+           (buf[15]&15) || buf[16]!=UHS_SDR104_BUS_SPEED || !(buf[9]&1) ||
+           (((u32)buf[0]<<8)|buf[1])>800){suite.reason=21;return -1;}
+    }
+    if(!edge57(storage->sdmmc,1))return -1;
+#endif
+    // Check whether the card advertises the DDR200 vendor command system.
 	// Return 0 for "not supported" so the caller can fall back to SDR104.
-	if (!_sd_storage_switch(storage, buf, SD_SWITCH_CHECK, SD_SWITCH_GRP_CMDSYS, cmd_system))
-		return 0;
+#ifdef EMUMMC_CONTROL
+    if(init63<2)
+#endif
+    if (!_sd_storage_switch(storage, buf, SD_SWITCH_CHECK, SD_SWITCH_GRP_CMDSYS, cmd_system))
+        return 0;
+#ifdef EMUMMC_CONTROL
+    if(!drive54_select(storage,buf))return -1;
+    if(deep.trace.active){
+        u32 *out=suite.cmd6[suite.direct?1:0][0];
+        for(unsigned k=0;k<5;k++){
+            const u8 *v=buf+k*4;
+            out[k]=((u32)v[0]<<24)|((u32)v[1]<<16)|((u32)v[2]<<8)|v[3];
+        }
+    }
+#endif
 	g_emummc_ddr200_diag |= EMUMMC_DDR200_DIAG_CHECK_OK;
 	DPRINTF("[SD] DDR200 function: %d\n", (buf[16] >> 4) & 0xF);
 	if (((buf[16] >> 4) & 0xF) != cmd_system)
@@ -1322,18 +1468,40 @@ static int _sd_storage_enable_ddr200(sdmmc_storage_t *storage, u8 *buf)
 	}
 	g_emummc_ddr200_diag |= EMUMMC_DDR200_DIAG_POWER_OK;
 
-	// From here on the card is being switched: any failure is fatal for this
+	#ifdef EMUMMC_CONTROL
+    if(!edge57(storage->sdmmc,2))return -1;
+#endif
+    // From here on the card is being switched: any failure is fatal for this
 	// init attempt and the outer retry logic will power-cycle and fall back.
 	if (!_sd_storage_switch(storage, buf, SD_SWITCH_SET, SD_SWITCH_GRP_CMDSYS, cmd_system))
 		return -1;
+#ifdef EMUMMC_CONTROL
+    if(deep.trace.active){
+        u32 *out=suite.cmd6[suite.direct?1:0][1];
+        for(unsigned k=0;k<5;k++){
+            const u8 *v=buf+k*4;
+            out[k]=((u32)v[0]<<24)|((u32)v[1]<<16)|((u32)v[2]<<8)|v[3];
+        }
+    }
+    if(!drive54_confirm(buf))return -1;
+    if(!edge57(storage->sdmmc,3))return -1;
+    phase56(storage->sdmmc,1);
+#endif
 	if (((buf[16] >> 4) & 0xF) != cmd_system)
 		return -1;
 	g_emummc_ddr200_diag |= EMUMMC_DDR200_DIAG_SET_OK;
 	DPRINTF("[SD] card accepted DDR200\n");
 
 #ifdef EMUMMC_FIXED_DDR166
-	// CMD6 selects the same vendor signalling. Start directly at 166.4 MHz.
-	if (!sdmmc_setup_clock(storage->sdmmc, SDHCI_TIMING_UHS_DDR166))
+	// Select only the validated clock pairs. Never reprogram the shared PLL.
+#ifdef EMUMMC_CONTROL
+    if (deep.fast && (!storage->sdmmc->t210b01 || deep.cap!=200)) return -1;
+#endif
+    if (!sdmmc_setup_clock(storage->sdmmc,
+#ifdef EMUMMC_CONTROL
+        suite.direct && deep.trace.active && deep.fast ? SDHCI_TIMING_UHS_DDR200 :
+#endif
+        LAB_TIMING))
 #else
 	if (!sdmmc_setup_clock(storage->sdmmc, SDHCI_TIMING_UHS_DDR200))
 #endif
@@ -1341,8 +1509,15 @@ static int _sd_storage_enable_ddr200(sdmmc_storage_t *storage, u8 *buf)
 	g_emummc_ddr200_diag |= EMUMMC_DDR200_DIAG_CLOCK_OK;
 	DPRINTF("[SD] after setup clock DDR200\n");
 
-	if (!sdmmc_tuning_execute(storage->sdmmc, SDHCI_TIMING_UHS_DDR200, MMC_SEND_TUNING_BLOCK))
-		return -1;
+	#ifdef EMUMMC_CONTROL
+    if(!edge57(storage->sdmmc,4))return -1;
+    phase56(storage->sdmmc,2);
+#endif
+    int trained=sdmmc_tuning_execute(storage->sdmmc, SDHCI_TIMING_UHS_DDR200, MMC_SEND_TUNING_BLOCK);
+#ifdef EMUMMC_CONTROL
+    if (suite.direct && deep.trace.active) return -1;
+#endif
+    if (!trained) return -1;
 	g_emummc_ddr200_diag |= EMUMMC_DDR200_DIAG_TUNING_OK;
 	DPRINTF("[SD] after tuning DDR200\n");
 
@@ -1351,8 +1526,8 @@ static int _sd_storage_enable_ddr200(sdmmc_storage_t *storage, u8 *buf)
 	g_emummc_ddr200_diag |= EMUMMC_DDR200_DIAG_STATUS_OK;
 #ifdef EMUMMC_DDR200_V4
 #ifdef EMUMMC_FIXED_DDR166
-	if (storage->sdmmc->divisor != 166400) return -1;
-	storage->csd.busspeed = 166;
+	if (storage->sdmmc->divisor != LAB_DIV) return -1;
+	storage->csd.busspeed = LAB_SPEED;
 #else
 	storage->csd.busspeed = storage->sdmmc->divisor == 166400 ? 166 : 200;
 #endif
@@ -1371,13 +1546,39 @@ int wake166_promote(sdmmc_storage_t *storage)
 	sdmmc_t *h=storage->sdmmc;
 	deep.inplace=1;
 	g_emummc_ddr200_diag=EMUMMC_DDR200_DIAG_TRIED;
-	if (!storage->initialized || !storage->rca || storage->csd.busspeed!=104 ||
+	if ((deep.fast && !h->t210b01) || !storage->initialized || !storage->rca || storage->csd.busspeed!=104 ||
 	    !storage->is_low_voltage || !wake166_idle(h) ||
 	    CLOCK(CLK_RST_CONTROLLER_CLK_SOURCE_SDMMC1)!=0x60000000u ||
 	    (h->regs->hostctl2 & 0x7f)!=11 || !_sdmmc_storage_check_status(storage)) return 0;
 	sdmmc_card_clock_powersave(h,SDMMC_POWER_SAVE_DISABLE);
 	usleep(2);
-	int result=_sd_storage_enable_ddr200(storage,buf);
+	u32 *entry=suite.entry[suite.direct?1:0];
+    if(deep.trace.active) {
+        entry[0]=CLOCK(CLK_RST_CONTROLLER_CLK_SOURCE_SDMMC1);
+        entry[1]=CLOCK(CLK_RST_CONTROLLER_PLLC4_BASE);
+        entry[2]=h->regs->hostctl2;entry[3]=h->regs->venclkctl;
+        entry[4]=h->regs->ventunctl0;entry[5]=h->regs->autocalsts;
+        entry[6]=h->regs->venmiscctl;entry[7]=h->regs->hostctl;
+        entry[8]=h->regs->prnsts;entry[9]=h->regs->clkcon;
+        entry[10]=h->regs->pwrcon;entry[11]=h->regs->veniotrimctl;
+    }
+    if(deep.trace.active){
+        u32 *pins=suite.pins[suite.direct?1:0];
+        pins[0]=PINMUX_AUX(PINMUX_AUX_SDMMC1_CLK);pins[1]=PINMUX_AUX(PINMUX_AUX_SDMMC1_CMD);
+        pins[2]=PINMUX_AUX(PINMUX_AUX_SDMMC1_DAT0);pins[3]=PINMUX_AUX(PINMUX_AUX_SDMMC1_DAT1);
+        pins[4]=PINMUX_AUX(PINMUX_AUX_SDMMC1_DAT2);pins[5]=PINMUX_AUX(PINMUX_AUX_SDMMC1_DAT3);
+    }
+    if(deep.trace.active && suite.job59){
+        suite.stage63=suite.direct?2:0;
+        suite.when63[suite.stage63]=(u32)get_tmr_us()-deep.trace.start;
+    }
+    phase56(h,0);
+    int result=_sd_storage_enable_ddr200(storage,buf);
+    if(deep.trace.active && suite.job59){
+        suite.stage63=suite.direct?3:1;
+        suite.when63[suite.stage63]=(u32)get_tmr_us()-deep.trace.start;
+    }
+    if(!restore57(h) || (suite.direct && deep.trace.active))result=-1;
 	if (result==0) sdmmc_card_clock_powersave(h,SDMMC_POWER_SAVE_ENABLE);
 	deep.inplace=result>0 ? 2 : result==0 ? 3 : 4;
 	return result;

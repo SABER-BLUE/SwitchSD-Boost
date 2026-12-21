@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include "../language.h"
+#define TESLA_INIT_IMPL
+#include <tesla.hpp>
+#include "status.hpp"
+using namespace tsl::elm;
+static FsFileSystem sd;
+static bool mounted;
+static unsigned long long nowMs(){return armTicksToNs(armGetSystemTick())/1000000;}
+static bool file166(const char* path,char* data,bool write){
+    FsFile f;
+    if(!mounted || R_FAILED(fsFsOpenFile(&sd,path,write?FsOpenMode_Write:FsOpenMode_Read,&f)))return false;
+    s64 size=0;
+    bool ok=R_SUCCEEDED(fsFileGetSize(&f,&size)) && size==512;
+    if(ok && write)ok=R_SUCCEEDED(fsFileWrite(&f,0,data,512,FsWriteOption_Flush));
+    else if(ok){
+        FsRangeInfo info={};u64 got=0;
+        fsFileOperateRange(&f,FsOperationId_InvalidateCache,0,512,&info);
+        ok=R_SUCCEEDED(fsFileRead(&f,0,data,512,0,&got)) && got==512;
+        data[512]=0;
+    }
+    fsFileClose(&f);return ok;
+}
+#include "controller.hpp"
+class Screen final:public tsl::Gui,private Controller{
+    ListItem *toggle,*protocol,*result,*window,*tap,*groups,*check,*samples;
+    void paint(){
+        const bool active=online && s.mode==166 && s.checks==4 && s.width>=8;
+        bool busy=working();
+        unsigned e=error();
+        protocol->setValue(!online?"--":s.mode==104?"SDR104":s.mode==166?"DDR166":s.mode==200?"DDR200":SD_TEXT("未知", "Unknown"));
+        toggle->setValue(!online?"--":busy?SD_TEXT("切换中", "Switching"):s.mode==166?SD_TEXT("开启", "On"):s.mode==104?SD_TEXT("关闭", "Off"):"--");
+        const bool training=e==106 && tune.reason;
+        if(e==106) {
+            result->setText(tune.reason==1?SD_TEXT("时钟省电","Power save"):
+                tune.reason==2?SD_TEXT("总线忙","Bus busy"):
+                tune.reason==3?SD_TEXT("采样超时","Timeout"):
+                tune.reason==4?SD_TEXT("时钟未关闭","Clock gate"):SD_TEXT("调谐漏采","Sample lost"));
+            result->setValue(training?(tune.retry?"E106 #2":"E106 #1"):"E106",true);
+        } else if(e==16301) {
+            const char *label=detail.outcome==1?SD_TEXT("首错读失败","Read failed"):
+                detail.outcome==2?SD_TEXT("首错重试成功","Retry OK"):
+                detail.outcome==3?SD_TEXT("重初始化成功","Reinit OK"):SD_TEXT("运行读错","Read error");
+            char text[36]="E16301";
+            if(detail.outcome) std::snprintf(text,sizeof(text),"E16301 %u/%04X",detail.stage,detail.irq);
+            result->setText(label);
+            result->setValue(text,true);
+        } else {
+            result->setText(e>=16001 && e<=16614 ? SD_TEXT("首次异常","First fault"):SD_TEXT("状态","Status"));
+            result->setValue(e?"E"+std::to_string(e):busy?SD_TEXT("等待回执", "Pending"):s.op?SD_TEXT("成功", "Success"):SD_TEXT("就绪", "Ready"),e!=0);
+        }
+        auto pair=[](unsigned x,unsigned y){return std::to_string(x)+" / "+std::to_string(y);};
+        window->setValue(active?std::to_string(s.width):"--");
+        tap->setValue(active?pair(s.tap,s.trim):"--");
+        groups->setText(training?SD_TEXT("失败轮次 / Tap","Pass / Tap"):SD_TEXT("三组窗口","Window widths"));
+        groups->setValue(training?pair(tune.pass,tune.tap):active?pair(s.a,s.b)+" / "+std::to_string(s.c):"--");
+        window->setText(training?SD_TEXT("错误中断","Error IRQ"):SD_TEXT("12 轮有效窗","12-pass window"));
+        if(training) {
+            char mask[12];std::snprintf(mask,sizeof(mask),"%05X",tune.irq);
+            window->setValue(mask);
+        }
+        check->setValue(active?pair(s.checks,4):"--");
+        samples->setValue(active?std::to_string(s.scans):"--");
+    }
+public:
+    Element* createUI()override{
+        auto *frame=new OverlayFrame("SwitchSD","DDR166 1.0.4");
+        auto *list=new List();
+        auto row=[&](const char* label){auto* p=new ListItem(label,"--");list->addItem(p);return p;};
+        toggle=row(SD_TEXT("使用 DDR166", "Enable DDR166"));
+        toggle->setClickListener([this](u64 keys){if(keys&HidNpadButton_A){flip();paint();return true;}return false;});
+        protocol=row(SD_TEXT("当前协议", "SD mode"));result=row(SD_TEXT("状态", "Status"));
+        groups=row(SD_TEXT("三组窗口", "Window widths"));window=row(SD_TEXT("12 轮有效窗", "12-pass window"));tap=row("Tap / Trim");
+        samples=row(SD_TEXT("采样次数", "Samples"));check=row(SD_TEXT("参考读校验", "Read checks"));
+        frame->setContent(list);return frame;
+    }
+    void update()override{if(nowMs()>=next){readStatus();paint();}}
+};
+class App final:public tsl::Overlay{
+public:
+    void initServices()override{mounted=R_SUCCEEDED(fsOpenSdCardFileSystem(&sd));}
+    void exitServices()override{if(mounted)fsFsClose(&sd);}
+    std::unique_ptr<tsl::Gui> loadInitialGui()override{return initially<Screen>();}
+};
+int main(int argc,char** argv){return tsl::loop<App>(argc,argv);}

@@ -1,65 +1,57 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Called only for the verified marker sector under the existing FS mutex.
 // Never issue file operations or recursively access the SD card here.
-static char panel_page[512];
-static u64 panel_time, panel_rd, panel_wr;
-static unsigned panel_seq;
-static void panel_rate(char *out, u64 sectors, u64 dt)
+static int can_request(void)
 {
-    if (dt<500000 || dt>4500000) {
-        memcpy(out,"--",3);
-        return;
-    }
-    // Decimal MB/s, tenths. Saturate unexpected counter jumps.
-    if (sectors>10000000) sectors=10000000;
-    u64 rate=sectors*5120ULL/dt;
-    snprintf(out,24,"%u.%u MB/s",(u32)(rate/10),(u32)(rate%10));
+    return custom_driver && sd_storage.initialized && !v2.blocked && !v2.armed &&
+        deep.cap && !deep.lower && !fault166() && !deep.compare_err;
 }
 
-static void panel_read(char *page)
-{
-    u64 now=get_tmr_us();
-    // One coherent sample across independent INI key lookups.
-    if (!panel_seq || now-panel_time>=600000) {
-        const u64 rd=totals[8].sectors, wr=totals[9].sectors;
-        const u64 dt=panel_seq ? now-panel_time : 0;
-        char rr[24],ww[24];
-        panel_rate(rr,rd-panel_rd,dt);
-        panel_rate(ww,wr-panel_wr,dt);
-        const v2_regs r=v2_read_regs();
-        const unsigned mode=v2_mode(r);
-        const bool ddr=mode==166 && last_speed==166 && sd_sdmmc.divisor==166400 &&
-            sd_storage.csd.busspeed==166 && v2.state==4 && deep.probe==3 &&
-            deep.compare_ok==4 && !deep.compare_err && deep.confirmed>=8 &&
-            r.tap==deep.tap && ((sd_sdmmc.regs->venclkctl>>24)&31)==deep.trim;
-        const char *state=v2.blocked ? "已阻止读写" : !custom_driver ? "原生路径" :
-            ddr ? "DDR166" : mode==104 ? (v2.state==2 || v2.state==4 ? "SDR104 回退" : "SDR104") :
-            mode==200 ? "DDR200 异常" : "未确认";
-        const char *health=v2.blocked ? "已阻止" : (deep.drift || deep.read_errors ||
-            deep.write_errors || deep.irq || deep.recovery || deep.compare_err) ? "有异常记录" :
-            ddr ? "校验通过" : v2.armed ? "等待切换" : "未进入 DDR166";
-        int n=snprintf(panel_page,sizeof(panel_page),
-            "[DDR]\nmode=%s\nhealth=%s\nfreq=%s\nsample=%u\nuptime=%llu s\n"
-            "read=%s\nwrite=%s\nrd=%llu MiB\nwr=%llu MiB\n"
-            "cmd=%u\nlarge=%u\nsdr=%u\nerrors=%u / %u\nirq=%u\nrecovery=%u\ndrift=%u\n"
-            "tap=%u / %u\nwindow=%u\nwidths=%u / %u / %u\ncheck=%u / 4\n"
-            "stop=%u\nchecked=%u\nsrc=%08x\npll=%08x\n",
-            state,health,ddr ? "166.4 MHz" : mode==104 ? "199.68 MHz SDR" : "--",
-            panel_seq+1,(unsigned long long)((now-session)/1000000),rr,ww,
-            (unsigned long long)(rd/2048),(unsigned long long)(wr/2048),
-            deep.tx166,deep.large166,v2.sdr,deep.read_errors,deep.write_errors,deep.irq,deep.recovery,deep.drift,
-            r.tap,deep.trim,deep.confirmed,deep.widths7[0],deep.widths7[1],deep.widths7[2],
-            deep.compare_ok,deep.tune_stop,deep.checked,r.src,r.pll);
-        if (n<=0 || n>=511) { panel_seq=0; return; }
-        memset(panel_page+n,' ',511-n);
-        panel_page[511]='\n';
-        panel_time=now;
-        panel_rd=rd;
-        panel_wr=wr;
-        panel_seq++;
+static unsigned panel_seq;
+static void panel_read(char *page){
+    const v2_regs r=v2_read_regs();
+    unsigned mode=v2_mode(r),speed=sd_storage.csd.busspeed;
+    if(!custom_driver || mode!=speed || v2.blocked)mode=0;
+    bool ddr=mode==166 && last_speed==166 && sd_sdmmc.divisor==166400 &&
+        v2.state==4 && deep.probe==3 && deep.compare_ok==4 && !deep.compare_err &&
+        deep.confirmed>=8 && r.tap==deep.tap &&
+        ((sd_sdmmc.regs->venclkctl>>24)&31)==deep.trim;
+    bool busy=v2.armed || deep.lower;
+    unsigned code=result166;
+    if(!config_sector)code=11;
+    else if(!mode || (mode==166 && !ddr))code=15;
+    else if(fault166())code=deep.first_fault166;
+    else if(!busy && !code && last_op && last_op!=mode){
+        if(last_op==104)code=17;
+        else if(deep.compare_err)code=40+deep.compare_err;
+        else if(deep.tune_stop)code=100+deep.tune_stop;
+        else if(deep.probe==1 || deep.probe==2)code=20+deep.probe;
+        else if(deep.probe==4)code=24;
+        else if(v3.end==1)code=14;
+        else code=25;
     }
-    memcpy(page,panel_page,512);
+    if(++panel_seq==0)panel_seq++;
+    int n=snprintf(page,512,"S166/1 %u %u %u %u %u %u %u %u %u %u %u %u %u %u END\n",
+        panel_seq,last_id,mode,busy,code,ddr?deep.confirmed:0,ddr?r.tap:0,ddr?deep.trim:0,
+        ddr?deep.widths7[0]:0,ddr?deep.widths7[1]:0,ddr?deep.widths7[2]:0,
+        ddr?deep.compare_ok:0,ddr?deep.samples[0]+deep.samples[1]+deep.samples[2]:0,last_op);
+    if(n<=0 || n>=511)return;
+    memset(page+n,' ',511-n);page[511]='\n';
     armDCacheClean(page,512);
 }
 
-/* Modified for SwitchSD-Boost DDR166 Idle V3 on 2026-12-17. */
+// Pair with the immediately preceding live status. Never change S166/1 padding.
+static void diag_read(char *page)
+{
+    int n;
+    if (deep.tune_stop==6 && deep.train_reason && !deep.first_fault166)
+        n=snprintf(page,512,"S166T/1 %u %u %u %u %u %u %u END\n",
+            panel_seq,last_id,deep.train_reason,deep.train_pass,deep.train_tap,
+            deep.train_irq,deep.train_retry);
+    else n=snprintf(page,512,"S166D/1 %u %u %u %u %u %u %u %u END\n",
+        panel_seq,last_id,deep.first_fault166,deep.read_outcome,deep.read_stage,
+        deep.read_irq,deep.read_blocks,deep.read_errors);
+    if(n<=0 || n>=511)return;
+    memset(page+n,' ',511-n);page[511]='\n';
+    armDCacheClean(page,512);
+}

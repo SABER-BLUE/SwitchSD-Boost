@@ -21,16 +21,19 @@ typedef struct { unsigned f, sect, pos; } FIL;
 typedef int FATFS;
 #define FA_READ 1
 #define FR_OK 0
-#define f_size(f) 4096
+#define f_size(f) 512
 #define PLLCX_BASE_LOCK (1U<<27)
 #define SDHCI_CLOCK_CARD_EN 4
 #define CLK_RST_CONTROLLER_CLK_SOURCE_SDMMC1 0
 #define CLK_RST_CONTROLLER_PLLC4_BASE 1
 static u32 mmio[]={0xe0000004,0x48006804};
 #define CLOCK(x) mmio[x]
-static struct regs {unsigned clkcon,hostctl2,venclkctl,prnsts,pwrcon;} r={0x107,0x308c,40<<16,0x100000,11};
-static struct {struct regs *regs;u32 clock_stopped,divisor;} sd_sdmmc={&r,0,199680};
-static struct {struct {u32 busspeed;} csd; int initialized;u32 sec_cnt;u8 raw_cid[16];struct {u8 prod_name[5];u32 manfid,oemid,hwrev,fwrev,year,month;} cid;} sd_storage={{200},1,123456,{42}};
+static struct regs {unsigned clkcon,hostctl2,venclkctl,prnsts,pwrcon,autocalcfg,autocalsts,ventunctl0,ventunsts0,ventunsts1,
+    errintsts,norintsts,venerrintsts,norintstsen,ventunctl1,sdmemcmppadctl,veniotrimctl,vendllcalcfg,vendllcalcfgsts;} r={.clkcon=0x107,.hostctl2=0x308c,.venclkctl=40<<16,.prnsts=0x100000,.pwrcon=11};
+typedef struct {struct regs *regs;u32 clock_stopped,divisor,id,card_clock_enabled,powersave_enabled,t210b01;} sdmmc_t;
+static sdmmc_t sd_sdmmc={&r,0,199680,0,1};
+typedef struct {struct {u32 busspeed;} csd; int initialized;u32 sec_cnt;u8 raw_cid[16];struct {u8 prod_name[5];u32 manfid,oemid,hwrev,fwrev,year,month;} cid;sdmmc_t *sdmmc;u32 rca,is_low_voltage;} sdmmc_storage_t;
+static sdmmc_storage_t sd_storage={.csd={200},.initialized=1,.sec_cnt=123456,.raw_cid={42},.sdmmc=&sd_sdmmc,.rca=1,.is_low_voltage=1};
 static u32 g_emummc_ddr200_diag=255;
 static bool custom_driver=true;
 static u64 ticks=1000;
@@ -38,9 +41,9 @@ static u64 get_tmr_us(void) { return ++ticks; }
 static int f_mount(FATFS *fs,const char *p,int m){return 0;}
 static int f_open(FIL *fp,const char *name,int flag){
     assert(flag==FA_READ);
-    fp->f=!strcmp(name,"/DDR_B.TXT"); fp->pos=0; return 0;
+    fp->f=!strcmp(name,"/S166.DIA")?2:!strcmp(name,"/S166.INI"); fp->pos=0; return 0;
 }
-static char files[2][4096];
+static char files[3][4096];
 static int f_read(FIL *fp,char *dst,unsigned n,unsigned *got) {
     fp->sect=10+fp->f*50+2*(fp->pos/512);
     memcpy(dst,files[fp->f]+fp->pos,n); fp->pos+=n; *got=n; return 0;
@@ -63,15 +66,17 @@ static bool nx_sd_promote(void);
 static int probes;
 static bool v4_probe(void *s,void *buf) {
     probes++;
+    if(scenario==79 && probes==3)return false;
     if(scenario==5 && probes==1) return false;
-    if (probes==1) {
+    if (probes==1 || (scenario>=70 && probes==3)) {
         r.clkcon=7;
         r.prnsts=0x100000;
         v2_transfer(1);
         v3_complete(true,scenario!=9);
         r.clkcon=3;
     }
-    memset(buf,scenario==6 && probes==2 ? 1 : scenario==7 && probes>=2 ? 2 : 0,8192);
+    memset(buf,(scenario==6 || scenario==22 || scenario==54) && probes==2 ? 1 : scenario==7 && probes>=2 ? 2 : 0,8192);
+    if(scenario==75 && probes==2)((char*)buf)[0]=1;
     if(scenario==10 && probes==4)((char*)buf)[8191]=1;
     if(scenario==11 && probes==2)return false;
     return true;
@@ -87,11 +92,54 @@ static int nx_sd_init_retry(bool cycle);
 static unsigned sense_pin=64, output=1, wake_dat=0;
 static int gpio_driving_high(unsigned port,unsigned mask){return output;}
 static void usleep(unsigned n){
+#ifdef TEST_WAKE
+    if(n==100){
+        ticks+=n;
+        if(wake_dat==3)r.prnsts=SDHCI_DATA_0_LVL_MASK;
+        if(wake_dat==4)present=0;
+        return;
+    }
+    assert(n==2);
+#else
     assert(n==2 && (r.clkcon & 4));
+#endif
     ticks+=n;
     if(wake_dat==1) r.prnsts|=SDHCI_DATA_0_LVL_MASK;
     if(wake_dat==2) r.prnsts|=SDHCI_DATA_INHIBIT;
 }
+#ifdef TEST_WAKE
+#define SDMMC_BUS_WIDTH_4 1
+#define SDHCI_TIMING_UHS_DDR166 17
+#define SDHCI_TIMING_UHS_DDR200 18
+#define MMC_SEND_TUNING_BLOCK 19
+#define SDMMC_POWER_SAVE_DISABLE 0
+static int status_ok=1, status_checks, tuning, init_fault, resume_fault;
+static u32 sdmmc_get_bus_width(sdmmc_t *h){return SDMMC_BUS_WIDTH_4;}
+static int clock_sdmmc_config_clock_source(u32 *freq,u32 id,u32 rate){
+    assert(id==0 && !(r.clkcon&4));
+    if(rate==332800){*freq=332800;mmio[0]=0xe0000004;}
+    else{assert(rate==200000);*freq=199680;mmio[0]=0x60000000;}
+    return 1;
+}
+static int _sdmmc_storage_check_status(sdmmc_storage_t *s){status_checks++;return status_ok && !(resume_fault==4 && deep.resume_reason==4);}
+static int sdmmc_setup_clock(sdmmc_t *h,unsigned timing){
+    assert(timing==17);if(resume_fault==2)return 0;r.hostctl2=12;r.clkcon=0x103;mmio[0]=0xe0000004;return 1;
+}
+static void sdmmc_card_clock_powersave(sdmmc_t *h,int mode){r.clkcon|=4;}
+static int sdmmc_tuning_execute(sdmmc_t *h,int timing,int cmd){
+    tuning++;deep.confirmed=resume_fault==3?7:10;r.venclkctl=(deep.tap+(resume_fault==5))<<16;return 1;
+}
+#include "../emmc/wake166.inc"
+static int nx_sd_initialize(bool cycle){
+    assert(cycle);
+    if(init_fault==1)return 0;
+    int ok=nx_sd_init_retry(true);
+    if(init_fault==2)sd_storage.raw_cid[0]^=1;
+    if(init_fault==3)sd_storage.sec_cnt--;
+    if(init_fault==4)r.hostctl2=12;
+    return ok;
+}
+#endif
 #include "deep.c"
 static void sdr(void) {
     mmio[0]=0x60000000; mmio[1]=0x58003402;
@@ -100,6 +148,9 @@ static void sdr(void) {
 static void ddr(void) {
     mmio[0]=0xe0000004; mmio[1]=0x58003402;
     r.clkcon=0x107; r.hostctl2=0x308c; r.venclkctl=40<<16;
+#ifdef TEST_WAKE
+    deep.inplace=2;
+#endif
     deep.confirmed=8;deep.tap=40; deep.window=8; g_emummc_ddr200_diag=255;
     sd_storage.csd.busspeed=166;sd_sdmmc.divisor=166400;
 }
@@ -109,11 +160,46 @@ static int nx_sd_init_retry(bool cycle) {
 }
 static bool nx_sd_promote(void) {
     cycles++;
+#ifdef EMUMMC_CONTROL
+    if(scenario>=51 && scenario<=56) {
+        if(cycles==1){
+            assert(!suite.direct);
+            deep.tune_stop=4;deep.ref166=14;
+            suite.count=LEG51;
+            if(scenario==52)suite.reason=8;
+            if(scenario==53)sd_storage.raw_cid[1]++;
+            if(scenario==55)ticks+=1700000;
+        }else{
+            assert(cycles==2 && suite.direct && suite.mid_hash && suite.reason==11);
+            deep.tune_stop=0;
+            suite.count=CASES51;suite.reason=0;
+            if(scenario==56)sd_storage.raw_cid[1]++;
+        }
+        return nx_sd_init_retry(true);
+    }
+#endif
+#ifdef TEST_TRAIN
+    if(scenario>=70){
+        extern int mock_train(void);
+        if(!mock_train()) {
+            if(scenario==76) ticks+=10000001;
+            if(scenario==77) sd_storage.raw_cid[0]++;
+            deep.missed=deep.scans=deep.passes=0; // as in nx_sd_init_retry
+            return nx_sd_init_retry(true);
+        }
+        deep_attempt(5,1);
+        return true;
+    }
+#endif
     if(scenario==1) return false;
     if(scenario==2) return nx_sd_init_retry(true);
     ddr();
     if (scenario==3) sdr();
-    if (scenario==8) {
+    if (scenario==8 || scenario==22) {
+#ifdef EMUMMC_CONTROL
+        deep.trim=4;
+        deep.tap=83;r.venclkctl=(4u<<24)|(83u<<16);
+#endif
         mmio[0]=0xe0000003;
         sd_sdmmc.divisor=199680;
         sd_storage.csd.busspeed=200;

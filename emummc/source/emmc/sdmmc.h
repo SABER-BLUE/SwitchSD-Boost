@@ -123,6 +123,13 @@ extern u32 g_emummc_ddr200_diag;
 #ifdef EMUMMC_DDR200_V4
 #ifdef EMUMMC_WAKE166
 #ifdef EMUMMC_IDLE166
+#ifdef EMUMMC_CONTROL
+u32 boost_read_chunk(sdmmc_storage_t *storage,u32 offset,u64 *elapsed);
+bool boost_prepare_lower(sdmmc_storage_t *storage);
+#ifdef EMUMMC_DDR_PANEL
+bool wake166_sdr_boundary(sdmmc_storage_t *storage);
+#endif
+#endif
 void idle166_park(sdmmc_storage_t *storage);
 #endif
 int wake166_promote(sdmmc_storage_t *storage);

@@ -607,8 +607,16 @@ uint64_t sdmmc_wrapper_read(void *buf, uint64_t bufSize, int mmc_id, unsigned in
             // Call hekate's driver.
 #ifdef EMUMMC_DDR200_DEEP
             u64 start = get_tmr_us();
+#ifdef EMUMMC_CONTROL
+            // Only before the caller's SD read. Never use DMA scratch on writes.
+            boost_read_slice();
+            start=get_tmr_us();
+#endif
             int ok = sdmmc_storage_read(&sd_storage, sector, num_sectors, buf);
             deep_io(true, false, num_sectors, start, ok);
+#ifdef EMUMMC_CONTROL
+            boost_io(buf,bufSize,sector,num_sectors,false,start,ok);
+#endif
             if (ok) deep_report(buf, bufSize, sector, num_sectors);
             if (ok)
 #else
@@ -685,6 +693,9 @@ uint64_t sdmmc_wrapper_write(int mmc_id, unsigned int sector, unsigned int num_s
             u64 start = get_tmr_us();
             int ok = sdmmc_storage_write(&sd_storage, sector, num_sectors, buf);
             deep_io(true, true, num_sectors, start, ok);
+#ifdef EMUMMC_CONTROL
+            boost_io(buf,bufSize,sector,num_sectors,true,start,ok);
+#endif
             if (ok)
 #else
             if (sdmmc_storage_write(&sd_storage, sector, num_sectors, buf))

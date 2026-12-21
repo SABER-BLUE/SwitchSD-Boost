@@ -64,6 +64,10 @@ static void add(metric *m, u32 sectors, u64 us, int ok)
 void deep_command(bool write, u32 sectors, u64 start, int ok)
 {
     u64 elapsed = get_tmr_us() - start;
+#ifdef EMUMMC_CONTROL
+    if (ok) deep.streak=0;
+    else if (deep.limit && ++deep.streak>=deep.limit) deep.trip=1;
+#endif
     add(&totals[8 + write], sectors, elapsed, ok);
     if (sectors >= 256) add(&totals[10 + write], sectors, elapsed, ok);
 }
@@ -77,11 +81,19 @@ void deep_io(bool sd, bool write, u32 sectors, u64 start, int ok)
         add(&totals[6 + write], sectors, elapsed, ok);
 }
 
+#ifdef EMUMMC_CONTROL
+suite50 suite;
+#define PAGES 24
+#else
 #define PAGES 8
+#endif
 #define SIZE (512 * PAGES)
 static u32 locations[2][PAGES];
 static char image[2][SIZE];
 static bool valid[2], ready[2];
+#ifdef EMUMMC_CONTROL
+#include "boost.inc"
+#endif
 static char marker[512];
 
 static void make_marker(unsigned f, unsigned p)
@@ -94,22 +106,27 @@ static void make_marker(unsigned f, unsigned p)
 }
 
 #ifdef EMUMMC_DDR_PANEL
-static u32 panel_sector;
-static char panel_marker[512];
-static bool panel_match(FIL *fp, char *block)
+static u32 panel_sector, diag_sector;
+#ifdef EMUMMC_CONTROL
+#define PHY62_MARK "SSB62-REGS-fbc52e1b"
+static u32 phy_sector62,phy_seq62;
+static bool phy_marker62(const char *b){
+    if(memcmp(b,PHY62_MARK,sizeof(PHY62_MARK)-1) || b[511]!='\n')return false;
+    for(unsigned i=sizeof(PHY62_MARK)-1;i<511;i++)if(b[i]!=' ')return false;
+    return true;
+}
+#endif
+static char panel_marker[512], diag_marker[512];
+static bool panel_match(FIL *fp, char *block, char *marker, const char *head, unsigned len)
 {
-    static const char head[] =
-#include "panel_marker.inc"
-    ;
-    _Static_assert(sizeof(head)<512,"marker too large");
-    memcpy(panel_marker,head,sizeof(head)-1);
-    memset(panel_marker+sizeof(head)-1,' ',512-sizeof(head));
-    panel_marker[511]='\n';
+    memcpy(marker,head,len);
+    memset(marker+len,' ',511-len);
+    marker[511]='\n';
     UINT got=0;
     return f_size(fp)==512 &&
         f_read(fp,block,1,&got)==FR_OK && got==1 &&
         f_read(fp,block+1,511,&got)==FR_OK && got==511 &&
-        fp->sect && !memcmp(block,panel_marker,512);
+        fp->sect && !memcmp(block,marker,512);
 }
 #endif
 
@@ -129,25 +146,29 @@ void deep_register(bool mounted)
         return;
     }
 #ifdef EMUMMC_DDR_PANEL
-    if (f_open(&file,"/DDRMON.INI",FA_READ)==FR_OK) {
-        bool matched=panel_match(&file,block);
+#ifdef EMUMMC_CONTROL
+    boost_load(&file,block);
+#endif
+    if (f_open(&file,"/S166.INI",FA_READ)==FR_OK) {
+        static const char head[] =
+#include "panel_marker.inc"
+        ;
+        _Static_assert(sizeof(head)<512,"marker too large");
+        bool matched=panel_match(&file,block,panel_marker,head,sizeof(head)-1);
         u32 sector=file.sect;
         if (f_close(&file)==FR_OK && matched) panel_sector=sector;
     }
-#endif
-    for (unsigned f=0; f<2; ++f) {
-        if (f_open(&file, f ? "/DDR_B.TXT" : "/DDR_A.TXT", FA_READ) != FR_OK) continue;
-        bool ok = f_size(&file) == SIZE;
-        for (unsigned p=0; ok && p<PAGES; ++p) {
-            UINT got;
-            make_marker(f,p);
-            ok = f_read(&file,block,1,&got)==FR_OK && got==1 &&
-                 f_read(&file,block+1,511,&got)==FR_OK && got==511 &&
-                 file.sect && !memcmp(block,marker,512);
-            locations[f][p] = file.sect;
-        }
-        valid[f] = f_close(&file)==FR_OK && ok;
+    if (panel_sector && f_open(&file,"/S166.DIA",FA_READ)==FR_OK) {
+        static const char head[] =
+#include "diag_marker.inc"
+        ;
+        _Static_assert(sizeof(head)<512,"marker too large");
+        bool matched=panel_match(&file,block,diag_marker,head,sizeof(head)-1);
+        u32 sector=file.sect;
+        if (f_close(&file)==FR_OK && matched && sector!=panel_sector && sector!=config_sector)
+            diag_sector=sector;
     }
+#endif
     if (!mounted) f_mount(NULL, "", 0);
 }
 
@@ -202,14 +223,16 @@ static void line(char *out, const char *fmt, ...)
 #define DEEP_VERSION "v1"
 #endif
 
-static void snapshot(unsigned f)
+static void __attribute__((unused)) snapshot(unsigned f)
 {
     static const char *names[] = {"custom_read","custom_write","native_read","native_write",
         "emummc_read","emummc_write","sd_large_read","sd_large_write",
         "cmd_read","cmd_write","cmd_large_read","cmd_large_write"};
     char *out = image[f];
     used=0;
-#ifdef EMUMMC_FIXED_DDR166
+#ifdef EMUMMC_CONTROL
+    line(out,"SSB LAB1 %c\nsession_us=%llu\nsample_us=%llu\n",'A'+f,
+#elif defined(EMUMMC_FIXED_DDR166)
     line(out,"DDR166 FIXED v1 %c\nsession_us=%llu\nsample_us=%llu\n",'A'+f,
 #else
     line(out,"DDR200 DEEP " DEEP_VERSION " %c\nsession_us=%llu\nsample_us=%llu\n",'A'+f,
@@ -311,7 +334,9 @@ static void snapshot(unsigned f)
             (unsigned long long)m->sectors,(unsigned long long)m->us,
             (unsigned long long)m->calls,(unsigned long long)m->failures);
     }
-#ifdef EMUMMC_FIXED_DDR166
+#ifdef EMUMMC_CONTROL
+    line(out,"END LAB1 %c\n",'A'+f);
+#elif defined(EMUMMC_FIXED_DDR166)
     line(out,"END DDR166 %c\n",'A'+f);
 #else
     line(out,"END DDR200 %c\n",'A'+f);
@@ -324,6 +349,9 @@ static void snapshot(unsigned f)
 }
 
 #ifdef EMUMMC_DDR_PANEL
+#ifdef EMUMMC_CONTROL
+static void trace_finish(void) {}
+#endif
 #include "panel166.inc"
 #endif
 
@@ -335,24 +363,10 @@ void deep_report(void *buf, u64 length, u32 sector, u32 count)
         char *page=(char*)buf+(u64)(panel_sector-sector)*512;
         if (!memcmp(page,panel_marker,512)) panel_read(page);
     }
-#endif
-    for (unsigned f=0;f<2;f++) {
-        if (!valid[f]) continue;
-        for (unsigned p=0;p<PAGES;p++) {
-            u32 lba=locations[f][p];
-            if (lba<sector || lba-sector>=count) continue;
-            char *dst=(char*)buf+(u64)(lba-sector)*512;
-            make_marker(f,p);
-            if (memcmp(dst,marker,512)) continue;
-            // Freeze on first access, so split reads see one coherent report.
-            if (!ready[f]) snapshot(f);
-            if (ready[f]) {
-                memcpy(dst,image[f]+512*p,512);
-                armDCacheClean(dst,512);
-            }
-        }
+    if (diag_sector && diag_sector>=sector && diag_sector-sector<count) {
+        char *page=(char*)buf+(u64)(diag_sector-sector)*512;
+        if (!memcmp(page,diag_marker,512)) diag_read(page);
     }
+#endif
 }
 #endif
-
-/* Modified for SwitchSD-Boost DDR166 Idle V3 on 2026-12-17. */

@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 unset PYTHONOPTIMIZE
+export UBSAN_OPTIONS=halt_on_error=1
 (cd prebuilt && sha256sum -c SHA256SUMS)
-python3 tools/test_idle166_tuning.py
-python3 tools/verify_idle166.py --host
+bash test-offline.sh --host
+python3 pack.py --prebuilt
+(cd release && sha256sum -c SHA256SUMS)

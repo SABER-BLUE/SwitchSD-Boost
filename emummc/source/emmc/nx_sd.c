@@ -123,7 +123,13 @@ bool nx_sd_promote(void)
 #ifdef EMUMMC_WAKE166
 	deep.window=deep.tap=deep.scans=deep.missed=deep.passes=0;
 	int promoted=wake166_promote(&sd_storage);
-	deep_attempt(sd_mode,promoted>0);
+	#ifdef EMUMMC_CONTROL
+    if(deep.trace.active) {
+        if(suite.direct)suite.diag2=g_emummc_ddr200_diag;
+        else deep.trace.diag=g_emummc_ddr200_diag;
+    }
+#endif
+    deep_attempt(sd_mode,promoted>0);
 	if (promoted>0) return true;
 	sd_mode=SD_UHS_SDR104;
 	// If CMD6 was never committed, retain the original SDR session.

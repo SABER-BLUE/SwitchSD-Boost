@@ -376,7 +376,10 @@ int clock_sdmmc_config_clock_source(u32 *pclock, u32 id, u32 val)
 		return 0;
 #ifdef EMUMMC_WAKE166
 	// Native FS can restore SDMMC1 without updating this software cache.
-	if (id==SDMMC_1 && val==332800 &&
+	if (id==SDMMC_1 && val==400000 &&
+        CLOCK(CLK_RST_CONTROLLER_CLK_SOURCE_SDMMC1)!=0xe0000003u)
+        _clock_sdmmc_table[id].clock=0;
+    if (id==SDMMC_1 && val==332800 &&
 	    CLOCK(CLK_RST_CONTROLLER_CLK_SOURCE_SDMMC1)!=0xe0000004u)
 		_clock_sdmmc_table[id].clock=0;
 #endif
