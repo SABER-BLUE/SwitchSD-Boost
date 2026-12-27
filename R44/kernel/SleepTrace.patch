@@ -1,0 +1,484 @@
+diff --git a/libraries/libmesosphere/source/arch/arm/kern_generic_interrupt_controller.inc b/libraries/libmesosphere/source/arch/arm/kern_generic_interrupt_controller.inc
+index e7f2eb4..ae41df6 100644
+--- a/libraries/libmesosphere/source/arch/arm/kern_generic_interrupt_controller.inc
++++ b/libraries/libmesosphere/source/arch/arm/kern_generic_interrupt_controller.inc
+@@ -14,11 +14,16 @@
+  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  */
+ #include <mesosphere.hpp>
++#include "../../sleep_trace.inc"
+ 
+ namespace ams::kern::arch::arm {
+ 
+     void KInterruptController::SetupInterruptLines(s32 core_id) const {
+         const size_t ITLines = (core_id == 0) ? 32 * ((m_gicd->typer & 0x1F) + 1) : NumLocalInterrupts;
++        if (__atomic_load_n(&st::restoring,__ATOMIC_ACQUIRE)) {
++            for(size_t i=0;i<ITLines/32;i++)
++                st::Mark(23,i*32|(u64(m_gicd->ispendr[i])<<32));
++        }
+ 
+         for (size_t i = 0; i < ITLines / 32; i++) {
+             m_gicd->icenabler[i] = 0xFFFFFFFF;
+@@ -121,6 +126,11 @@ namespace ams::kern::arch::arm {
+     }
+ 
+     void KInterruptController::SaveGlobal(GlobalState *state) const {
++        const size_t lines=(m_gicd->typer&31U)+1;
++        for(size_t i=0;i<lines;i++){
++            st::Mark(17,i*32|(u64(m_gicd->isenabler[i])<<32));
++            st::Mark(22,i*32|(u64(m_gicd->ispendr[i])<<32));
++        }
+         /* Save isenabler. */
+         for (size_t i = 0; i < util::size(state->isenabler); ++i) {
+             constexpr size_t Offset = util::size(LocalState{}.isenabler);
+@@ -181,6 +191,7 @@ namespace ams::kern::arch::arm {
+     }
+ 
+     void KInterruptController::RestoreGlobal(const GlobalState *state) const {
++        __atomic_store_n(&st::restoring, 0U, __ATOMIC_RELEASE);
+         /* Restore ipriorityr. */
+         for (size_t i = 0; i < util::size(state->ipriorityr); ++i) {
+             constexpr size_t Offset = util::size(LocalState{}.ipriorityr);
+diff --git a/libraries/libmesosphere/source/arch/arm64/kern_k_interrupt_manager.cpp b/libraries/libmesosphere/source/arch/arm64/kern_k_interrupt_manager.cpp
+index af8e607..626a7dc 100644
+--- a/libraries/libmesosphere/source/arch/arm64/kern_k_interrupt_manager.cpp
++++ b/libraries/libmesosphere/source/arch/arm64/kern_k_interrupt_manager.cpp
+@@ -14,6 +14,7 @@
+  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  */
+ #include <mesosphere.hpp>
++#include "../../sleep_trace.inc"
+ 
+ namespace ams::kern::arch::arm64 {
+ 
+@@ -45,6 +46,7 @@ namespace ams::kern::arch::arm64 {
+         /* Save all local interrupts. */
+         MESOSPHERE_ABORT_UNLESS(!m_local_state_saved[core_id]);
+         m_interrupt_controller.SaveCoreLocal(std::addressof(m_local_states[core_id]));
++        st::Mark(18,m_local_states[core_id].isenabler[0]);
+         m_local_state_saved[core_id] = true;
+ 
+         /* Ensure all cores get to this point before continuing. */
+@@ -72,6 +74,7 @@ namespace ams::kern::arch::arm64 {
+         cpu::SynchronizeAllCores();
+ 
+         /* Initialize core 0. */
++        if (core_id == 0) __atomic_store_n(&st::restoring, 1U, __ATOMIC_RELEASE);
+         if (core_id == 0) {
+             this->Initialize(core_id);
+         }
+@@ -174,7 +177,19 @@ namespace ams::kern::arch::arm64 {
+ 
+     void KInterruptManager::HandleInterrupt(bool user_mode) {
+         /* On interrupt, call OnHandleInterrupt() to determine if we need rescheduling and handle. */
++        const u64 epoch43=__atomic_load_n(&st::resume41,__ATOMIC_ACQUIRE);
++        const u64 begin43=epoch43?KHardwareTimer::GetTick():0;
+         const bool needs_scheduling = Kernel::GetInterruptManager().OnHandleInterrupt();
++        if(epoch43 && begin43-epoch43<19200000ULL){
++            u64 core;
++            __asm__ __volatile__("mrs %0, mpidr_el1":"=r"(core));
++            auto &s=st::stats43[core&3];
++            const u64 elapsed=KHardwareTimer::GetTick()-begin43;
++            if(s.epoch==epoch43 && elapsed<19200000ULL){
++                ++s.interrupts;s.irq+=elapsed;
++                if(elapsed>s.longest)s.longest=elapsed;
++            }
++        }
+ 
+         /* If we need scheduling, */
+         if (needs_scheduling) {
+diff --git a/libraries/libmesosphere/source/board/nintendo/nx/kern_k_device_page_table.cpp b/libraries/libmesosphere/source/board/nintendo/nx/kern_k_device_page_table.cpp
+index cdbe148..eab6b88 100644
+--- a/libraries/libmesosphere/source/board/nintendo/nx/kern_k_device_page_table.cpp
++++ b/libraries/libmesosphere/source/board/nintendo/nx/kern_k_device_page_table.cpp
+@@ -14,6 +14,7 @@
+  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  */
+ #include <mesosphere.hpp>
++#include "../../../sleep_trace.inc"
+ 
+ #if defined(MESOSPHERE_BUILD_FOR_DEBUGGING) || defined(MESOSPHERE_BUILD_FOR_AUDITING)
+ #define MESOSPHERE_ENABLE_MEMORY_CONTROLLER_INTERRUPT
+@@ -734,6 +735,8 @@ namespace ams::kern::board::nintendo::nx {
+         for (size_t i = 0; i < ams::svc::DeviceName_Count; ++i) {
+             g_saved_asid_registers[i] = ReadMcRegister(GetDeviceAsidRegisterOffset(static_cast<ams::svc::DeviceName>(i)));
+         }
++        st::Mark(4, u64(g_saved_asid_registers[ams::svc::DeviceName_Sdmmc1a]) |
++            (u64(g_saved_asid_registers[ams::svc::DeviceName_Sdmmc4a])<<32));
+     }
+ 
+     void KDevicePageTable::Wakeup() {
+@@ -767,6 +770,9 @@ namespace ams::kern::board::nintendo::nx {
+         /* Enable the SMMU */
+         WriteMcRegister(MC_SMMU_CONFIG, 1);
+         SmmuSynchronizationBarrier();
++        st::Mark(13, u64(ReadMcRegister(MC_SMMU_SDMMC1A_ASID)) |
++            (u64(ReadMcRegister(MC_SMMU_SDMMC4A_ASID))<<32));
++        st::Mark(20, u64(ReadMcRegister(MC_SMMU_CONFIG)) | (u64(ReadMcRegister(MC_INTSTATUS))<<32));
+     }
+ 
+     /* Member functions. */
+diff --git a/libraries/libmesosphere/source/board/nintendo/nx/kern_k_sleep_manager.cpp b/libraries/libmesosphere/source/board/nintendo/nx/kern_k_sleep_manager.cpp
+index 7f8290c..b2137af 100644
+--- a/libraries/libmesosphere/source/board/nintendo/nx/kern_k_sleep_manager.cpp
++++ b/libraries/libmesosphere/source/board/nintendo/nx/kern_k_sleep_manager.cpp
+@@ -14,6 +14,7 @@
+  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  */
+ #include <mesosphere.hpp>
++#include "../../../sleep_trace.inc"
+ #include "kern_k_sleep_manager.hpp"
+ #include "kern_secure_monitor.hpp"
+ #include "kern_lps_driver.hpp"
+@@ -85,6 +86,7 @@ namespace ams::kern::board::nintendo::nx {
+                 MESOSPHERE_ASSERT(res);
+                 MESOSPHERE_UNUSED(res);
+             } while ((value & PWRGATE_STATUS_CE123_MASK) != 0);
++            st::Mark(7,value);
+         }
+ 
+         void SavedSystemRegisters::Save() {
+@@ -446,6 +448,7 @@ namespace ams::kern::board::nintendo::nx {
+     }
+ 
+     void KSleepManager::SleepSystem() {
++        st::Mark(1);
+         /* Ensure device mappings are not modified during sleep. */
+         KDevicePageTable::Lock();
+         ON_SCOPE_EXIT { KDevicePageTable::Unlock(); };
+@@ -460,6 +463,7 @@ namespace ams::kern::board::nintendo::nx {
+                 MESOSPHERE_ABORT_UNLESS(g_sleep_target_cores == 0);
+ 
+                 g_sleep_target_cores = (1ul << cpu::NumCores) - 1;
++                st::Mark(2,g_sleep_target_cores);
+                 g_cv.Broadcast();
+ 
+                 while (g_sleep_target_cores != 0) {
+@@ -467,6 +471,7 @@ namespace ams::kern::board::nintendo::nx {
+                 }
+             }
+         }
++        st::Mark(15);
+     }
+ 
+     void KSleepManager::ProcessRequests(uintptr_t sleep_buffer) {
+@@ -509,6 +514,7 @@ namespace ams::kern::board::nintendo::nx {
+ 
+                 /* Save the system registers for the current core. */
+                 g_sleep_system_registers[core_id].Save();
++                st::Mark(3);
+ 
+                 /* Invalidate the entire tlb. */
+                 cpu::InvalidateEntireTlb();
+@@ -534,6 +540,7 @@ namespace ams::kern::board::nintendo::nx {
+ 
+                 /* Save the interrupt manager's state. */
+                 Kernel::GetInterruptManager().Save(core_id);
++                st::Mark(5);
+ 
+                 /* Setup the initial arguments. */
+                 {
+@@ -558,6 +565,7 @@ namespace ams::kern::board::nintendo::nx {
+ 
+                 /* If we're on a core other than zero, we can just invoke the sleep handler. */
+                 if (core_id != 0) {
++                    st::Mark(6);
+                     CpuSleepHandler(sleep_buffer, GetInteger(start_core_phys_addr), GetInteger(init_args_phys_addr));
+                 } else {
+                     /* Wait for all other cores to be powered off. */
+@@ -573,6 +581,7 @@ namespace ams::kern::board::nintendo::nx {
+ 
+                     /* Save the debug log state. */
+                     KDebugLog::Save();
++                    st::Mark(8);
+ 
+                     /* Invoke the sleep handler. */
+                     if (!use_legacy_lps_driver) {
+@@ -583,6 +592,7 @@ namespace ams::kern::board::nintendo::nx {
+                     }
+ 
+                     /* Restore the debug log state. */
++                    st::Mark(9);
+                     KDebugLog::Restore();
+ 
+                     /* Log that we're about to exit SC7. */
+@@ -593,9 +603,11 @@ namespace ams::kern::board::nintendo::nx {
+                     const auto arg = mpidr.GetCpuOnArgument();
+                     for (s32 i = 1; i < static_cast<s32>(cpu::NumCores); ++i) {
+                         KSystemControl::Init::TurnOnCpu(arg | i, g_sleep_init_arguments + i);
++                        st::Mark(10,static_cast<u32>(i));
+                     }
+                 }
+ 
++                st::Mark(11);
+                 /* Log that the core is waking from sleep. */
+                 MESOSPHERE_LOG("Core[%d]: Woke from sleep.\n", core_id);
+ 
+@@ -604,6 +616,7 @@ namespace ams::kern::board::nintendo::nx {
+ 
+                 /* Restore the interrupt manager's state. */
+                 Kernel::GetInterruptManager().Restore(core_id);
++                st::Mark(12);
+ 
+                 /* Ensure that all cores get to this point before continuing. */
+                 cpu::SynchronizeAllCores();
+@@ -623,12 +636,14 @@ namespace ams::kern::board::nintendo::nx {
+ 
+                 /* Restore the system registers for the current core. */
+                 g_sleep_system_registers[core_id].Restore();
++                st::Mark(14);
+             }
+ 
+             /* Signal request completed. */
+             {
+                 KScopedLightLock lk(g_cv_lock);
+                 g_sleep_target_cores &= ~target_core_mask;
++                st::Mark(19,g_sleep_target_cores);
+                 if (g_sleep_target_cores == 0) {
+                     g_cv.Broadcast();
+                 }
+diff --git a/libraries/libmesosphere/source/board/nintendo/nx/kern_k_system_control.cpp b/libraries/libmesosphere/source/board/nintendo/nx/kern_k_system_control.cpp
+index 360fb69..078930b 100644
+--- a/libraries/libmesosphere/source/board/nintendo/nx/kern_k_system_control.cpp
++++ b/libraries/libmesosphere/source/board/nintendo/nx/kern_k_system_control.cpp
+@@ -14,6 +14,7 @@
+  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  */
+ #include <mesosphere.hpp>
++#include "../../../sleep_trace.inc"
+ #include "kern_secure_monitor.hpp"
+ #include "kern_k_sleep_manager.hpp"
+ 
+@@ -523,6 +524,16 @@ namespace ams::kern::board::nintendo::nx {
+         R_UNLESS(AMS_LIKELY(util::IsAligned(address, sizeof(u32))),             svc::ResultInvalidAddress());
+         R_UNLESS(AMS_LIKELY(IsRegisterAccessibleToUser(address)),               svc::ResultInvalidAddress());
+         R_UNLESS(AMS_LIKELY(smc::ReadWriteRegister(out, address, mask, value)), svc::ResultInvalidAddress());
++        // Observe only existing successful requests to selected power registers.
++        if (address>=0x7000e400ULL && address<0x7000e900ULL) {
++            const u32 off=static_cast<u32>(address-0x7000e400ULL);
++            switch(off){
++                case 0x0c: case 0x10: case 0x14: case 0x20: case 0x44: case 0x48: case 0xe4:
++                case 0x160: case 0x164: case 0x168: case 0x1b8: case 0x1bc: case 0x1c0: case 0x1c4:
++                    st::Mark(16,off|(u64(*out)<<32),mask|(u64(value&mask)<<32));
++                    break;
++            }
++        }
+         R_SUCCEED();
+     }
+ 
+diff --git a/libraries/libmesosphere/source/kern_k_scheduler.cpp b/libraries/libmesosphere/source/kern_k_scheduler.cpp
+index e39eab8..8473b9c 100644
+--- a/libraries/libmesosphere/source/kern_k_scheduler.cpp
++++ b/libraries/libmesosphere/source/kern_k_scheduler.cpp
+@@ -14,6 +14,7 @@
+  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  */
+ #include <mesosphere.hpp>
++#include "sleep_trace.inc"
+ 
+ #pragma GCC push_options
+ #pragma GCC optimize ("-O3")
+@@ -236,6 +237,20 @@ namespace ams::kern {
+             cur_process->AddCpuTime(tick_diff);
+         }
+         m_last_context_switch_time = cur_tick;
++        const u64 epoch43=__atomic_load_n(&st::resume41,__ATOMIC_ACQUIRE);
++        if(epoch43 && tick_diff>0 && u64(prev_tick)>=epoch43 && u64(cur_tick)-epoch43<19200000ULL)
++            st::Count43(m_core_id,epoch43,prev_tick,cur_tick,cur_thread->GetPriority());
++        if (m_core_id==3 && tick_diff>=9600) {
++            const u64 start=__atomic_load_n(&st::resume41,__ATOMIC_ACQUIRE);
++            const bool slow=tick_diff>=96000;
++            if(start && u64(prev_tick)>=start && u64(cur_tick)-start<(slow?57600000ULL:38400000ULL)) {
++                u64 program=0;
++                if(cur_process!=nullptr)program=cur_process->GetProgramId();
++                // Avoid exporting application title IDs. Preserve system services and this bridge.
++                if(program>0x0100000000000fffULL && program!=0x4200000000535243ULL)program=~0ULL;
++                st::Slice41(slow,cur_tick,tick_diff,program,cur_thread->GetThreadId(),cur_thread->GetPriority(),cur_thread->GetBasePriority());
++            }
++        }
+ 
+         /* Update our previous thread. */
+         if (cur_process != nullptr) {
+diff --git a/libraries/libmesosphere/source/sleep_trace.inc b/libraries/libmesosphere/source/sleep_trace.inc
+new file mode 100644
+index 0000000..6a6a9dc
+--- /dev/null
++++ b/libraries/libmesosphere/source/sleep_trace.inc
+@@ -0,0 +1,108 @@
++// SPDX-License-Identifier: GPL-2.0-only
++#pragma once
++namespace ams::kern::st {
++    // Single ticket per event. No allocation, locks, IPC, FS, or USB on the suspend path.
++    // Zero tag means unpublished. Readers require the same tag before and after the payload.
++    struct alignas(32) Entry { u64 word[4]; };
++    inline constinit Entry ring[512]{};
++    inline constinit u32 serial{};
++    inline constinit u32 restoring{};
++    inline constexpr u32 Id=0x53540002U;
++    inline constexpr u32 Magic=0x32504c53U;
++    static_assert(__atomic_always_lock_free(8,nullptr));
++    static_assert(sizeof(ring)==16384);
++    inline constinit Entry slices41[512]{};
++    inline constinit u32 head41{};
++    inline constinit Entry long42[256]{};
++    inline constinit u32 head42{};
++    inline constinit u64 resume41{};
++    // Single writer, only called by CPU3 with scheduling already disabled.
++    [[gnu::noinline]] inline void Slice41(bool slow, u64 tick, u64 elapsed, u64 program, u64 thread, int priority, int base) {
++        u32 *head=slow?&head42:&head41;
++        const u32 n=__atomic_load_n(head,__ATOMIC_RELAXED)+1;
++        auto &s=slow?long42[n&255U]:slices41[n&511U];
++        const u64 tag=u64(n)|((u64(priority)&255)<<32)|((u64(base)&255)<<40)|((thread&65535)<<48);
++        __atomic_store_n(&s.word[0],0ULL,__ATOMIC_RELAXED);
++        __atomic_thread_fence(__ATOMIC_RELEASE);
++        __atomic_store_n(&s.word[1],tick,__ATOMIC_RELAXED);
++        __atomic_store_n(&s.word[2],elapsed,__ATOMIC_RELAXED);
++        __atomic_store_n(&s.word[3],program,__ATOMIC_RELAXED);
++        __atomic_store_n(&s.word[0],tag,__ATOMIC_RELEASE);
++        __atomic_store_n(head,n,__ATOMIC_RELEASE);
++    }
++    struct alignas(64) Totals43 {
++        u64 epoch,begin,urgent,normal,idle,irq,longest;
++        u32 switches,interrupts;
++    };
++    inline constinit Totals43 stats43[4]{};
++    inline constinit u32 heads43[4]{};
++    inline constinit Entry bins43[4][128]{};
++    inline u64 us43(u64 t){return (t*5)/96;}
++    [[gnu::noinline]] inline void Count43(u32 core,u64 epoch,u64 prev,u64 tick,int priority){
++        auto &s=stats43[core];
++        if(s.epoch!=epoch){s={};s.epoch=epoch;s.begin=prev;}
++        u64 span=tick-prev;
++        if(priority>=64)s.idle+=span;
++        else if(priority<45)s.urgent+=span;
++        else s.normal+=span;
++        ++s.switches;
++        if(tick-s.begin<192000)return;
++        const u32 n=__atomic_load_n(&heads43[core],__ATOMIC_RELAXED)+1;
++        auto &r=bins43[core][n&127];
++        u64 tag=n|(u64(s.switches&65535)<<32)|(u64(s.interrupts&65535)<<48);
++        __atomic_store_n(&r.word[0],0ULL,__ATOMIC_RELAXED);
++        __atomic_thread_fence(__ATOMIC_RELEASE);
++        __atomic_store_n(&r.word[1],tick,__ATOMIC_RELAXED);
++        __atomic_store_n(&r.word[2],us43(tick-s.begin)|(us43(s.urgent)<<21)|(us43(s.idle)<<42),__ATOMIC_RELAXED);
++        __atomic_store_n(&r.word[3],us43(s.irq)|(us43(s.longest)<<32),__ATOMIC_RELAXED);
++        __atomic_store_n(&r.word[0],tag,__ATOMIC_RELEASE);
++        __atomic_store_n(&heads43[core],n,__ATOMIC_RELEASE);
++        s={};s.epoch=epoch;s.begin=tick;
++    }
++    [[gnu::noinline]] inline void Mark(u32 kind, u64 arg=0, u64 extra=0) {
++        u64 tick, daif, ctl, isr, cpu, expiry;
++        __asm__ __volatile__("mrs %0, cntpct_el0\nmrs %1, daif\nmrs %2, cntp_ctl_el0\nmrs %3, isr_el1\nmrs %4, mpidr_el1\nmrs %5, cntp_cval_el0"
++              : "=r"(tick),"=r"(daif),"=r"(ctl),"=r"(isr),"=r"(cpu),"=r"(expiry) :: "memory");
++        if(kind==15 || (kind==16 && u32(arg)==0x44 && extra==0xffffffffULL))
++            __atomic_store_n(&resume41,tick,__ATOMIC_RELEASE);
++        const u32 seq=__atomic_add_fetch(&serial,1U,__ATOMIC_RELAXED);
++        auto &e=ring[seq&511U];
++        const u64 tag=u64(seq)|(u64(kind)<<32)|((cpu&3)<<40)|((daif&0x3c0)<<36)|
++            ((ctl&7)<<46)|(((isr>>6)&7)<<49);
++        __atomic_store_n(&e.word[0],0ULL,__ATOMIC_RELAXED);
++        __atomic_thread_fence(__ATOMIC_RELEASE);
++        __atomic_store_n(&e.word[1],tick,__ATOMIC_RELAXED);
++        __atomic_store_n(&e.word[2],arg,__ATOMIC_RELAXED);
++        __atomic_store_n(&e.word[3],kind==16 ? extra : expiry,__ATOMIC_RELAXED);
++        __atomic_store_n(&e.word[0],tag,__ATOMIC_RELEASE);
++    }
++    inline bool Read(u64 *out,u64 index) {
++        if(index==0){*out=(u64(Magic)<<32)|__atomic_load_n(&serial,__ATOMIC_ACQUIRE);return true;}
++        if(index==1){__asm__ __volatile__("mrs %0, cntfrq_el0":"=r"(*out));return true;}
++        if(index==8192){*out=(0x42324353ULL<<32)|__atomic_load_n(&head42,__ATOMIC_ACQUIRE);return true;}
++        if(index>=8193 && index<8193+256*4){
++            index-=8193;
++            *out=__atomic_load_n(&long42[index/4].word[index%4],__ATOMIC_ACQUIRE);
++            return true;
++        }
++        if(index==4096){*out=(0x41314353ULL<<32)|__atomic_load_n(&head41,__ATOMIC_ACQUIRE);return true;}
++        if(index>=4097 && index<4097+512*4){
++            index-=4097;
++            *out=__atomic_load_n(&slices41[index/4].word[index%4],__ATOMIC_ACQUIRE);
++            return true;
++        }
++        if(index>=12288 && index<16384){
++            const unsigned c=(index-12288)/1024;
++            index&=1023;
++            if(!index){*out=((0x43434350ULL+c)<<32)|__atomic_load_n(&heads43[c],__ATOMIC_ACQUIRE);return true;}
++            if(index>512)return false;
++            --index;
++            *out=__atomic_load_n(&bins43[c][index/4].word[index%4],__ATOMIC_ACQUIRE);
++            return true;
++        }
++        if(index<2 || index>=2+512*4)return false;
++        index-=2;
++        *out=__atomic_load_n(&ring[index/4].word[index%4],__ATOMIC_ACQUIRE);
++        return true;
++    }
++}
+diff --git a/libraries/libmesosphere/source/svc/kern_svc_activity.cpp b/libraries/libmesosphere/source/svc/kern_svc_activity.cpp
+index a9ebafe..c63bd4e 100644
+--- a/libraries/libmesosphere/source/svc/kern_svc_activity.cpp
++++ b/libraries/libmesosphere/source/svc/kern_svc_activity.cpp
+@@ -14,6 +14,7 @@
+  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  */
+ #include <mesosphere.hpp>
++#include "../sleep_trace.inc"
+ 
+ namespace ams::kern::svc {
+ 
+@@ -72,6 +73,9 @@ namespace ams::kern::svc {
+ 
+             /* Set the activity. */
+             R_TRY(process->SetActivity(process_activity));
++            const auto id=process->GetProgramId();
++            if(id==0x4200000000535243ULL || id==0x0100000000000000ULL || id==0x010000000000000cULL)
++                st::Mark(21,(id&0xffffff)|(u64(process_activity)<<32));
+ 
+             R_SUCCEED();
+         }
+diff --git a/libraries/libmesosphere/source/svc/kern_svc_exception.cpp b/libraries/libmesosphere/source/svc/kern_svc_exception.cpp
+index 797b0d9..66b9f4b 100644
+--- a/libraries/libmesosphere/source/svc/kern_svc_exception.cpp
++++ b/libraries/libmesosphere/source/svc/kern_svc_exception.cpp
+@@ -14,6 +14,7 @@
+  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  */
+ #include <mesosphere.hpp>
++#include "../sleep_trace.inc"
+ 
+ namespace ams::kern::svc {
+ 
+@@ -37,6 +38,11 @@ namespace ams::kern::svc {
+         void Break(ams::svc::BreakReason break_reason, uintptr_t address, size_t size) {
+             /* Determine whether the break is only a notification. */
+             const bool is_notification = (break_reason & ams::svc::BreakReason_NotificationOnlyFlag) != 0;
++            if(!is_notification){
++                const auto id=GetCurrentProcess().GetProgramId();
++                if(id==0x4200000000535243ULL || id==0x0100000000000000ULL || id==0x010000000000000cULL)
++                    st::Mark(24,(id&0xffffff)|(u64(break_reason)<<32));
++            }
+ 
+             /* If the break isn't a notification, print it. */
+             if (!is_notification) {
+diff --git a/libraries/libmesosphere/source/svc/kern_svc_info.cpp b/libraries/libmesosphere/source/svc/kern_svc_info.cpp
+index 8b51c7f..1c1deeb 100644
+--- a/libraries/libmesosphere/source/svc/kern_svc_info.cpp
++++ b/libraries/libmesosphere/source/svc/kern_svc_info.cpp
+@@ -14,6 +14,7 @@
+  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  */
+ #include <mesosphere.hpp>
++#include "../sleep_trace.inc"
+ 
+ namespace ams::kern::svc {
+ 
+@@ -463,6 +464,10 @@ namespace ams::kern::svc {
+     /* =============================    64 ABI    ============================= */
+ 
+     Result GetInfo64(uint64_t *out, ams::svc::InfoType info_type, ams::svc::Handle handle, uint64_t info_subtype) {
++        if (static_cast<u32>(info_type)==st::Id && handle==0 && GetCurrentProcess().GetProgramId()==0x4200000000535243ULL) {
++            R_UNLESS(st::Read(out, info_subtype), svc::ResultInvalidCombination());
++            R_SUCCEED();
++        }
+         R_RETURN(GetInfo(out, info_type, handle, info_subtype));
+     }
+ 

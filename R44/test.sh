@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p build
+export UBSAN_OPTIONS=halt_on_error=1
+g++ -std=c++20 -Wall -Wextra -Werror -fsanitize=undefined tests/overlay26.cpp -o build/overlay26
+build/overlay26
+cc -std=c11 -O2 -fsanitize=undefined -I. -Iemummc/source/emuMMC check.c -o build/driver-ui26
+g++ -std=c++20 -O2 -fsanitize=undefined overlay/check_overlay.cpp -o build/overlay-ack26
+build/driver-ui26 | build/overlay-ack26
+g++ -std=c++20 -O2 overlay/test_swipe.cpp -o build/swipe26
+build/swipe26

@@ -1,0 +1,4 @@
+prebuilt/** binary
+*.zip binary
+*.gz binary
+overlay/libtesla/** -text
