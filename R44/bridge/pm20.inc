@@ -716,6 +716,13 @@ static void pm_listener(void *arg){
         if(state!=PscPmState_Awake){
             mutexLock(&lock);
             u64 received=ms();
+            if((state==2 || state==5) && auto_running44){
+                auto_cancel44=true;
+                // Let an already flushed request finish before preparing sleep.
+                while(auto_running44 && ms()-received<200){
+                    mutexUnlock(&lock);svcSleepThread(1000000);mutexLock(&lock);
+                }
+            }
             if(state==2 && pm.running && pm.armed && pm.restore &&
                (pm.phase==PM_VERIFY || pm.phase==PM_RAISE) &&
                ((pm.events&0xfffffu)==0x34521u || (pm.events&0xffffffu)==0x345212u)){

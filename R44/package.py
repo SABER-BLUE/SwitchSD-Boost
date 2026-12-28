@@ -3,7 +3,7 @@ import zipfile, hashlib
 root = Path(__file__).resolve().parent
 sd = root / 'prebuilt/SD'
 files = sorted(p for p in sd.rglob('*') if p.is_file())
-assert len(files) == 10
+assert len(files) == 11
 sums = []
 for lang in ('zh-CN', 'en'):
     archive = root / f'SwitchSD-Boost-R44-{lang}.zip'

@@ -12,11 +12,23 @@ static int healthy_locked(unsigned mode){
         !hist.fault.seq && !hist.failed && !hist.guards && !hist.rejects && !hist.aborts && !hist.raw_irq;
 }
 #ifdef PM20
+#include "../boot44.h"
+static Desk auto44;
+static char boot_path44[0x301]=BOOT44_PATH;
+static bool auto_running44,auto_cancel44;
+static int auto_valid44(int check_mode);
 static bool pm_busy(void);
 static unsigned job_generation, power_generation;
 #endif
 static int still_valid(Desk *d,int check_mode){
     mutexLock(&lock);
+#ifdef PM20
+    if(d==&auto44){
+        int valid=auto_valid44(check_mode);
+        mutexUnlock(&lock);
+        return valid;
+    }
+#endif
     int ok=
 #ifdef PM20
         !pm_busy() && job_generation==power_generation &&
@@ -119,6 +131,15 @@ static Result disk_action(FsFileSystem *sd,Desk *d){
     Result rc;
     d->stage=4;
     if(!still_valid(d,1))return 0xd002;
+#ifdef PM20
+    if(d==&auto44){
+        unsigned crc;
+        if((rc=read_reference(sd,d,0,&crc)))return rc;
+        if(crc!=PM_CRC)return 0xe204;
+        if((rc=file_io(sd,boot_path44,0,512,0)))return rc;
+        if(boot_mode44(block)!=1)return 0xd002;
+    }
+#endif
     if(d->op==READ64)return read_reference(sd,d,0,&d->crc);
     if((rc=sample_panel(sd,d)))return rc;
     unsigned seq=d->panel.v[0],id=d->panel.v[1];
@@ -143,6 +164,9 @@ static Result disk_action(FsFileSystem *sd,Desk *d){
         if(!cpu_begin())return 0xd023;
         if(!still_valid(d,1))return 0xd002;
     }
+#endif
+#ifdef PM20
+    if(d==&auto44 && (d->panel.v[13] || memcmp(block+504,"N26:",4) || !still_valid(d,1)))return 0xd002;
 #endif
     if(++id==0)id=1;
     request_page(block,id,want==166);
@@ -199,13 +223,16 @@ static Result action(Desk *d){
     fsExit();
     return rc;
 }
+#ifdef PM20
+#include "boot44.inc"
+#endif
 static void desk_worker(void *arg){
     (void)arg;
     mutexLock(&lock);desk.worker_rc=0;mutexUnlock(&lock);
     for(;;){
         mutexLock(&lock);
 #ifdef PM20
-        if(pm_work()){mutexUnlock(&lock);continue;}
+        if(pm_work() || boot_work44()){mutexUnlock(&lock);continue;}
 #endif
         if(desk.state!=ACKED || sent_id!=desk.id){
 #if defined(PM20) && defined(__SWITCH__)
@@ -245,7 +272,7 @@ static void desk_packet(Frame *f,const Poll *p){
     uint32_t krc;memcpy(&krc,(uint8_t*)f+offsetof(Frame,rows)+54*sizeof(Row)+4,4);
     if(
 #ifdef PM20
-       pm_allowed(op,hist.mode) &&
+       !auto_running44 && pm_allowed(op,hist.mode) &&
 #endif
        id==next && desk.state!=RUNNING && desk.state!=ACKED && !desk.worker_rc &&
        p->pad[3]==links && p->pad[7]==session_id && p->pad[6]==hist.mode &&

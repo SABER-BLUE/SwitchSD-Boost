@@ -3,6 +3,7 @@
 #define TESLA_INIT_IMPL
 #include <tesla.hpp>
 #include "status.hpp"
+#include "../boot44.h"
 using namespace tsl::elm;
 static FsFileSystem sd;
 static bool mounted;
@@ -73,11 +74,11 @@ class Screen final:public tsl::Gui,private Controller{
         if(online && !busy && s.mode==104 && (!e || e==30)){
             if(s.guard=='2' && !e){
                 result->setText(SD_TEXT("待机保护","Sleep guard"));
-                result->setValue("R20 READY",false);
+                result->setValue("R44.1 READY",false);
             }else{
                 toggle->setValue(SD_TEXT("已锁","Locked"),true);
                 result->setText(e==30?"E30":SD_TEXT("待机保护","Sleep guard"));
-                result->setValue(s.guard=='1'?SD_TEXT("需完整待机唤醒","Full sleep needed"):
+                result->setValue(s.guard=='1'?SD_TEXT("检查内核和服务","Kernel / service"):
                     s.guard=='4'?SD_TEXT("STOP · 重启","STOP · Reboot"):
                     !s.guard?SD_TEXT("检查 R44 / CFG","Check R44 / CFG"):
                     s.guard=='3'?SD_TEXT("自动恢复中","Restoring"):
@@ -122,7 +123,7 @@ class Screen final:public tsl::Gui,private Controller{
     }
 public:
     Element* createUI()override{
-        auto *frame=new OverlayFrame("SwitchSD","DDR166 1.1.15 · R44");
+        auto *frame=new OverlayFrame("SwitchSD","DDR166 R44.1 · SABER-BLUE");
         auto *list=new List();
         auto row=[&](const char* label){auto* p=new ListItem(label,"--");list->addItem(p);return p;};
         toggle=row(SD_TEXT("使用 DDR166", "Enable DDR166"));
@@ -133,6 +134,32 @@ public:
                 if(spent<2000000ULL)svcSleepThread(2000000ULL-spent);
             });}paint();return true;}return false;});
         protocol=row(SD_TEXT("当前协议", "SD mode"));result=row(SD_TEXT("状态", "Status"));
+        auto *boot=row(SD_TEXT("开机自动 DDR166","DDR166 at boot"));
+        auto showBoot=[boot](int value){
+            boot->setValue(value<0?"S166.BOT !":value?SD_TEXT("开启","On"):SD_TEXT("关闭","Off"),value<0);
+        };
+        auto readBoot=[](){
+            char page[513];
+            return file166(BOOT44_PATH,page,false)?boot_mode44(page):-1;
+        };
+        showBoot(readBoot());
+        boot->setClickListener([this,boot,showBoot,readBoot](u64 keys){
+            if(!(keys&HidNpadButton_A))return false;
+            int old=readBoot();
+            if(old<0){showBoot(-1);return true;}
+            if(!old){
+                readStatus();
+                if(!online || working() || s.err || (s.mode!=166 && (s.mode!=104 || s.guard!='2'))){
+                    boot->setValue(SD_TEXT("关闭 · 未就绪","Off · Not ready"),true);
+                    return true;
+                }
+            }
+            char page[513];
+            boot_page44(page,!old);
+            bool saved=file166(BOOT44_PATH,page,true) && readBoot()==!old;
+            showBoot(saved?!old:-1);
+            return true;
+        });
         target=row(SD_TEXT("下次采样", "Next samples"));
         target->setClickListener([this](u64 keys){
             if(!(keys&HidNpadButton_A))return false;

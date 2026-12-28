@@ -10,3 +10,6 @@ g++ -std=c++20 -O2 -fsanitize=undefined overlay/check_overlay.cpp -o build/overl
 build/driver-ui26 | build/overlay-ack26
 g++ -std=c++20 -O2 overlay/test_swipe.cpp -o build/swipe26
 build/swipe26
+
+cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined tests/boot44.c -o build/boot44
+build/boot44
