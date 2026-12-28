@@ -13,3 +13,9 @@ build/swipe26
 
 cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined tests/boot44.c -o build/boot44
 build/boot44
+
+for language in SD_ZH SD_EN; do
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=undefined -D"$language" tests/aurora.cpp -o build/aurora-"$language"
+    build/aurora-"$language"
+done
+echo "PASS dashboard / sampling headers, 256 phases, zh + en"

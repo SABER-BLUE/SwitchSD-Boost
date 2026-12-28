@@ -1,4 +1,4 @@
-# SwitchSD DDR166 · R44.1 / Ultrahand 1.1.16 · SABER-BLUE
+# SwitchSD DDR166 · R44.2 / Ultrahand 1.1.17 · SABER-BLUE
 
 **风险：可能黑屏、待机重启或损坏数据。仅在已备份的备用卡和 emuMMC 上测试。未通过实机稳定性验收。**
 
@@ -6,11 +6,13 @@
 
 ## 安装和使用
 
+已安装 R44.1 时，只需退出插件并替换 `switch/.overlays/SwitchSD166.ovl`。无需覆盖已有开机偏好。流光为装饰，不代表实际速度。
+
 目标环境为 HOS 21.2.0、Atmosphère 1.12.2-master-4e3f37038、Hekate emuMMC、Ultrahand 和 ovlloader。其他组合未验证。
 
 1. 完全关机，备份整卡、emuMMC、存档和原启动配置。选择一个语言包，将 SD 文件夹内全部内容合并到卡根目录，覆盖同名文件。请勿只替换 R10 面板。
 2. 若已有匹配的 SleepTrace 配置，保持不变。否则仅在现用 bootloader/hekate_ipl.ini 中含 pkg3=atmosphere/package3 和 emummcforce=1 的目标启动项内加一行 `kernel=bootloader/sleeptrace/mesosphere.bin`。已有其他 kernel、使用 payload 链式启动或 fusee 时请勿覆盖。仍从原启动项进入。
-3. 冷启动，打开 Ultrahand → Overlays → SwitchSD DDR166。看到 R44.1 READY 即可开启 DDR166，无需先待机。开机只检查 SleepTrace 接口、电源管理监听和驱动状态，不能证明待机恢复正常。E30、未连接或其他错误时停止测试，保持 SDR104。
+3. 冷启动，打开 Ultrahand → Overlays → SwitchSD DDR166。看到 R44.2 READY 即可开启 DDR166，无需先待机。开机只检查 SleepTrace 接口、电源管理监听和驱动状态，不能证明待机恢复正常。E30、未连接或其他错误时停止测试，保持 SDR104。
 4. 在 SDR104 下可选 1536、1280、1024、768、512 或 256 次采样。建议保留默认 1536。切换时不要待机、拔卡或大量读写。确认当前协议已经更新。
 5. 「开机自动 DDR166」默认关闭。开启后下次开机从 SDR104 启动，就绪约 5 秒后尝试一次。电量低于 25%、读取失败、已切换过或进入待机则跳过。以「当前协议」为准。关闭开关不会立即降档。
 6. 若开机异常，完全关机后单独用包内 SD/S166.BOT 覆盖卡根目录同名文件即可禁用自动升档。完整覆盖安装包也会重置偏好。
@@ -20,10 +22,10 @@
 
 Experimental. Crashes and data loss are possible. Back up the card, saves and emuMMC first. Use a spare card only. No PC app is needed. The module retains USB diagnostics. Connect only to trusted devices.
 
-Power off and merge the contents of SD into the card root. Use the existing Hekate emuMMC entry with pkg3=atmosphere/package3 and emummcforce=1. Add `kernel=bootloader/sleeptrace/mesosphere.bin` once. Do not overwrite another kernel or use a chainloader. Cold boot and wait for R44.1 READY in Ultrahand. No initial sleep cycle is required. Readiness does not prove suspend/resume stability. DDR166 at boot is off by default. When enabled, one attempt is made about five seconds after readiness on the next boot. Sleep, prior switching, low battery (<25%) or failed checks can skip it. Verify SD mode. To disable offline, power off and restore SD/S166.BOT from this package. Keep 1536 samples. Avoid sleep or heavy I/O during transitions. Stop on errors. To revert, power off, restore backups including the boot configuration and remove newly added files.
+Power off and merge the contents of SD into the card root. Use the existing Hekate emuMMC entry with pkg3=atmosphere/package3 and emummcforce=1. Add `kernel=bootloader/sleeptrace/mesosphere.bin` once. Do not overwrite another kernel or use a chainloader. Cold boot and wait for R44.2 READY in Ultrahand. No initial sleep cycle is required. Readiness does not prove suspend/resume stability. DDR166 at boot is off by default. When enabled, one attempt is made about five seconds after readiness on the next boot. Sleep, prior switching, low battery (<25%) or failed checks can skip it. Verify SD mode. To disable offline, power off and restore SD/S166.BOT from this package. Keep 1536 samples. Avoid sleep or heavy I/O during transitions. Stop on errors. To revert, power off, restore backups including the boot configuration and remove newly added files.
 
 ## Source and checks
 
-Based on SABER-BLUE/SwitchSD-Boost R44. The R44.1 update changes the system module and overlay. The kernel and emuMMC driver are unchanged.
+Based on SABER-BLUE/SwitchSD-Boost R44. R44.2 changes only the overlay from R44.1. The kernel and emuMMC driver are unchanged.
 
 Run bash test.sh on Linux with GCC/G++ and UBSan. Build with bash build.sh (set TC and ELF2KIP), bash bridge/build.sh and bash overlay/offline.sh (devkitA64, libnx and switch-tools on PATH, DEVKITPRO set). Use bash kernel/build-kernel.sh with the Atmosphère build dependencies for the bundled source snapshot and SleepTrace patch. Copy rebuilt files into their matching prebuilt paths before running python3 package.py. The English overlay replaces the Chinese overlay at the same path.
