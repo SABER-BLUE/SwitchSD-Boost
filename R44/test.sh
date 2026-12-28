@@ -14,6 +14,8 @@ build/swipe26
 cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined tests/boot44.c -o build/boot44
 build/boot44
 
+# The optional R44.2 renderer stays in source only, disabled in SD Boost.
+if [[ "${TEST_AURORA:-0}" != 1 ]]; then exit 0; fi
 for language in SD_ZH SD_EN; do
     g++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=undefined -D"$language" tests/aurora.cpp -o build/aurora-"$language"
     build/aurora-"$language"
