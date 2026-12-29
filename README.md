@@ -1,10 +1,10 @@
-# SwitchSD-Boost · R44.6 实验分支
+# SwitchSD-Boost · R44.7 实验分支
 
 > **待机可能崩溃或损坏数据。仅限已备份的备用卡。** 请勿与 R10 混装。
 
 [中文安装包](R44/SwitchSD-Boost-R44-zh-CN.zip) · [English package](R44/SwitchSD-Boost-R44-en.zip) · [安装与回退](R44/README.md) · [校验值](R44/SHA256SUMS)
 
-当前 Switch 端源码和安装包在 [R44](R44/) 目录，包含 Ultrahand 1.1.21 和配套组件，无需电脑端程序。下方是旧版说明，仅供原 R10 用户参考。
+当前 Switch 端源码和安装包在 [R44](R44/) 目录，包含 Ultrahand 1.1.22 和配套组件，无需电脑端程序。下方是旧版说明，仅供原 R10 用户参考。
 
 ---
 

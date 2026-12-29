@@ -26,8 +26,9 @@ static bool file166(const char* path,char* data,bool write){
 }
 #include "controller.hpp"
 #include "crt45.hpp"
-extern "C" const u16 menu45[224*360];
-asm(".pushsection .rodata\n.balign 8\n.global menu45\nmenu45:\n.incbin \"menu44.rgb\"\n.popsection");
+#include "ascii47.hpp"
+extern "C" const char menu47[113*120];
+asm(".pushsection .rodata\n.balign 8\n.global menu47\nmenu47:\n.incbin \"menu47.txt\"\n.popsection");
 static bool photo45;
 static ui45::Clicks clicks45;
 static ui45::Fade fade45;
@@ -41,12 +42,10 @@ public:
         int mix=fade45.value(now);
         if(!photo45 && !mix){OverlayFrame::draw(r);return;}
         if(photo45 && tsl::cfg::FramebufferWidth==448 && tsl::cfg::FramebufferHeight==720){
-            const int beam=int(now%4800)*768/4800-24;
-            for(int y=0;y<720;y++){
-                int gain=ui45::gain46(y,beam);
-                for(int x=0;x<448;x++)
-                    r->setPixel(x,y,R::a(ui45::phosphor46(menu45[(y/2)*224+x/2],x,gain)));
-            }
+            r->fillScreen(R::a(0xe000));
+            ui45::ascii47(menu47,now, [&](int x,int y,int green){
+                r->setPixel(x,y,R::a(tsl::Color(0,green,green/4,14)));
+            });
         }else r->fillScreen(R::a(tsl::style::color::ColorFrameBackground));
         r->drawRect(447,0,1,720,R::a(0xf222));
         if(mix<255)r->drawString("SD Boost",false,20,50,30,R::a(tsl::Color(15,15,15,15-mix/17)));
@@ -153,7 +152,7 @@ class Screen final:public tsl::Gui,private Controller{
     }
 public:
     Element* createUI()override{
-        auto *frame=new BrandFrame("R44.6  /  DDR166  ·  @SABER-BLUE");
+        auto *frame=new BrandFrame("R44.7  /  DDR166  ·  @SABER-BLUE");
         auto *list=new List();
         auto row=[&](const char* label){auto* p=new ListItem(label,"--");list->addItem(p);return p;};
         toggle=row(SD_TEXT("切换协议", "Switch protocol"));

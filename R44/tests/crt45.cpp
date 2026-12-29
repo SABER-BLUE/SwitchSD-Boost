@@ -1,18 +1,28 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "../overlay/crt45.hpp"
+#include "../overlay/ascii47.hpp"
 #include <cassert>
 #include <cstdio>
 int main(int argc,char**){
-    for(int gain=5;gain<=32;gain++)for(int x=0;x<2;x++){
-        for(int p=0;p<65536;p++){
-            auto color=ui45::phosphor46(p,x,gain);
-            assert((color&0xf00f)==0xe000 && ((color>>4)&15)<=7);
-            assert(((color>>8)&15)==((color>>4)&15)/4);
-        }
+    char text[120*113];
+    auto *file=std::fopen("overlay/menu47.txt","rb");
+    assert(file && std::fread(text,1,sizeof text,file)==sizeof text && std::fgetc(file)==EOF);
+    std::fclose(file);
+    for(unsigned i=0;i<sizeof text;i++){
+        auto ch=static_cast<unsigned char>(text[i]);
+        if(i%113==112)assert(ch==10);
+        else assert(ch>=32 && ch<=126 && ui45::alphabet47[ui45::index47.map[ch]].ascii==ch);
     }
-    for(int y=0;y<720;y++){
-        assert(ui45::gain46(y,y)>ui45::gain46(y,-24));
-        if(!(y&1))assert(ui45::gain46(y,y)>ui45::gain46(y+1,y));
+    unsigned count=0;
+    for(int t=0;t<=4800;t+=40){
+        unsigned n=0;
+        ui45::ascii47(text,t,[&](int x,int y,int g){
+            assert(x>=0&&x<448&&y>=0&&y<720&&g>0&&g<=15);
+            assert(text[y/6*113+x/4]!=' ' && x%4!=3 && y%6!=5);
+            n++;
+        });
+        if(!t)count=n;
+        assert(n==count && count>10000);
     }
     ui45::Clicks seq;
     for(int n=1;n<=12;n++){
@@ -38,5 +48,5 @@ int main(int argc,char**){
         });
         if(argc>1)fwrite(buf,1,sizeof(buf),stdout);
     }
-    if(argc==1)puts("PASS green phosphor, scanlines, CRT loop, 80 ms fade, single tap, 2-12 taps and stale events");
+    if(argc==1)puts("PASS ASCII grid, green phosphor, scanlines, CRT loop, 80 ms fade, single tap, 2-12 taps and stale events");
 }
