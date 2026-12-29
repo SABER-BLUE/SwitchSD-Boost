@@ -13,9 +13,9 @@
 
 ## 插件界面
 
-<p align="center">
-  <a href="docs/images/R45-DDR166.png"><img src="docs/images/R45-DDR166.png" width="268" alt="DDR166 开启状态，切换成功"></a>
-</p>
+| SDR104 模式 | DDR166 模式 |
+| :---: | :---: |
+| <a href="docs/images/R45-SDR104.png"><img src="docs/images/R45-SDR104.png" width="268" alt="当前协议为 SDR104"></a> | <a href="docs/images/R45-DDR166.png"><img src="docs/images/R45-DDR166.png" width="268" alt="成功切换至 DDR166"></a> |
 
 ## 测速截图
 
