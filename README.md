@@ -9,7 +9,7 @@
 >
 > 使用前务必备份整卡、游戏存档和 emuMMC。
 >
-> 目前仅在 `Atmosphère 1.12.2`、`Ultrahand 2.54`、`nx-ovlloader 2.0.3` 的组合下进行过实机测试。如遇系统或插件版本不兼容，请停止使用并等待适配。
+> 目前仅在 `Nintendo Switch OLED`、`Atmosphère 1.12.2`、`Ultrahand 2.54`、`nx-ovlloader 2.0.3` 的组合下进行过实机测试。如遇系统或插件版本不兼容，请停止使用并等待适配。
 
 ## 插件界面
 
@@ -19,7 +19,6 @@
 
 ## 测速截图
 
-SwitchSD Mark v1.2.1 测速结果
 
 **SDR104 模式**
 
