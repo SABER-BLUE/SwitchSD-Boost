@@ -27,7 +27,7 @@ static bool file166(const char* path,char* data,bool write){
 #include "controller.hpp"
 #include "crt45.hpp"
 #include "ascii47.hpp"
-extern "C" const char menu47[113*120];
+extern "C" const char menu47[150*144];
 asm(".pushsection .rodata\n.balign 8\n.global menu47\nmenu47:\n.incbin \"menu47.txt\"\n.popsection");
 static bool photo45;
 static ui45::Clicks clicks45;
@@ -55,7 +55,7 @@ public:
         int mix=fade45.value(now);
         if(!photo45 && !mix){OverlayFrame::draw(r);return;}
         if(photo45 && tsl::cfg::FramebufferWidth==448 && tsl::cfg::FramebufferHeight==720){
-            r->fillScreen(R::a(0xe010));
+            r->fillScreen(R::a(0xe000));
             ui45::ascii47(menu47,now, [&](int x,int y,int green){
                 r->setPixel(x,y,R::a(tsl::Color(0,green,green/4,14)));
             });
@@ -165,7 +165,7 @@ class Screen final:public tsl::Gui,private Controller{
     }
 public:
     Element* createUI()override{
-        auto *frame=new BrandFrame("R44.8  /  DDR166  ·  @SABER-BLUE");
+        auto *frame=new BrandFrame("R44.9  /  DDR166  ·  @SABER-BLUE");
         auto *list=new List();
         auto row=[&](const char* label){auto* p=new MenuRow48(label,"--");list->addItem(p);return p;};
         toggle=row(SD_TEXT("切换协议", "Switch protocol"));

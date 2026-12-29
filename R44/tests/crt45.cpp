@@ -4,21 +4,27 @@
 #include <cassert>
 #include <cstdio>
 int main(int argc,char**){
-    char text[120*113];
+    char text[144*150];
     auto *file=std::fopen("overlay/menu47.txt","rb");
     assert(file && std::fread(text,1,sizeof text,file)==sizeof text && std::fgetc(file)==EOF);
     std::fclose(file);
     for(unsigned i=0;i<sizeof text;i++){
         auto ch=static_cast<unsigned char>(text[i]);
-        if(i%113==112)assert(ch==10);
-        else assert(ch>32 && ch<=126 && ui45::alphabet47[ui45::index47.map[ch]].ascii==ch);
+        if(i%150==149)assert(ch==10);
+        else assert(ch>=32 && ch<=126 && ui45::alphabet47[ui45::index47.map[ch]].ascii==ch);
     }
+    // Interior highlights around the 1536 / 4-of-4 rows are not background.
+    for(int y=112;y<=120;y++){
+        for(int x=66;x<=82;x++)assert(text[y*150+x]!=' ');
+        for(int x=112;x<=115;x++)assert(text[y*150+x]!=' ');
+    }
+    assert(text[0]==' ');
     unsigned count=0;
     for(int t=0;t<=4800;t+=40){
         unsigned n=0;
         ui45::ascii47(text,t,[&](int x,int y,int g){
             assert(x>=0&&x<448&&y>=0&&y<720&&g>0&&g<=15);
-            assert(text[y/6*113+x/4]!=' ' && x%4!=3 && y%6!=5);
+            assert(text[y/5*150+x/3]!=' ');
             n++;
         });
         if(!t)count=n;

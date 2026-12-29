@@ -2,27 +2,43 @@
 // Offline conversion: run from overlay/ with menu44.rgb on stdin, LF output.
 #include <cstdio>
 #include <algorithm>
+#include <queue>
 int main(){
-    unsigned char src[360*224*2];
+    constexpr int w=224,h=360;
+    unsigned char src[h*w*2];
     if(std::fread(src,1,sizeof src,stdin)!=sizeof src)return 1;
+    int ink[w*h];
+    bool outside[w*h]={};
+    std::queue<int> queue;
+    auto visit=[&](int i){
+        if(!outside[i] && ink[i]<13){outside[i]=true;queue.push(i);}
+    };
+    // Only white connected to the outer canvas is empty. Work on the
+    // uncropped asset so highlights touching the crop survive.
+    for(int i=0;i<w*h;i++){
+        int p=src[2*i]+256*src[2*i+1];
+        ink[i]=532-5*(p&31)-5*((p>>5)&63)-2*(p>>11);
+        if(i<w||i>=w*(h-1)||i%w==0||i%w==w-1)visit(i);
+    }
+    while(!queue.empty()){
+        int i=queue.front();queue.pop();
+        if(i>=w)visit(i-w);
+        if(i<w*(h-1))visit(i+w);
+        if(i%w)visit(i-1);
+        if(i%w!=w-1)visit(i+1);
+    }
     constexpr char ramp[]=" .:-+ixotX0%#@";
-    for(int y=0;y<120;y++){
-        for(int x=0;x<112;x++){
-            int sum=0,peak=0;
-            for(int j=0;j<3;j++)for(int i=0;i<2;i++){
-                int sx=48+(2*x+i)*70/100,sy=(3*y+j)*70/100;
-                auto *q=&src[2*(sy*224+sx)];
-                int p=q[0]+256*q[1];
-                int ink=532-5*(p&31)-5*((p>>5)&63)-2*(p>>11);
-                peak=std::max(ink,peak);sum+=ink;
+    for(int y=0;y<144;y++){
+        for(int x=0;x<149;x++){
+            int sum=0,peak=0,bg=0;
+            // Area sample the original R44.7 crop in 3x5 display cells.
+            for(int j=0;j<5;j++)for(int i=0;i<3;i++){
+                int k=((5*y+j)*7/20)*w+48+(3*x+i)*7/20;
+                sum+=ink[k];peak=std::max(peak,ink[k]);bg+=outside[k];
             }
-            int shade=(sum+2*peak)/8;
-            // Keep fine stipple in negative space and lift shadows instead of
-            // clipping both extremes to the same empty cell.
-            int noise=(x*37+y*53+x*y*7)%23;
-            shade=shade<32 ? 26+shade*8 : std::max(36,303-shade*3/4);
-            shade+=noise-11;
-            std::putchar(ramp[std::clamp((shade+14)/25,1,13)]);
+            int shade=(sum+5*peak)/20;
+            int level=std::clamp((313-shade+14)/25,0,13);
+            std::putchar(bg>=10?' ':ramp[level]);
         }
         std::putchar(10);
     }

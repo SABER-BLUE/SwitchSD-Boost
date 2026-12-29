@@ -1,120 +1,144 @@
-:.....:......:....:.......:..:......:....:..:....%0ox++oixotXX0t::................:....:.................:....:.
-....:...........:..........:.+xi+......:..-%0Xox+xXX0000XXXXtotxiiot0i...:...........:..........:...........:...
-......:.............:...%00XtXtoxixoX0.txixttX0%00Xt0XX0%0%%%%00000tx+xo0..:.............:........:.............
-:.:..................%tt0#0o%0Xoooottox:0%%0%0%o#XtttX000%%%%%%%%%00000oi:x.................:.:.................
-.............:.....Xot0x%XootX0%%%o.xoooooXt%%tX%XttX0%%%0X##%%00000%00000i-o#....:.....:................:.....:
-...:.......:......%o0XXxX%-.....t-xXXX0%0Xox%%%0%XotX0%0%%X00%%%#%%%%%%%%0X0ooX.:..............:.......:........
-..............:.0tXtoot......0i+iX0X0%%%0X%0o0%0%t000%0%%%0000%%%%%%0%%0XXXX00txt-.:......:...............:.....
-...............0tXoxX.......X++t00%%%%0%00X00X%0%00%%%0%%00%%%%0%%%%0000%00XttXXxxt..:...:..................:...
-...........::.0ooot%......%x-i00%%0oXXX00tX0XXXX%%%%%%%%%%%0000%00XtX0%00%%%%XX0%x-ii..................::.......
-............:.XXot........x+XXX%%%%0tX%00XXXtoot0%00%00%00%00%0%000XXttX00%%XX#0XXt-x...................:..:....
-......:..:...%ooi.......%+oXXX%X%0X%0X0XXXXXxto%0000%%0%00%%0%00%0%0%00XoXX000%000XXix............:..:..........
-.........::..tx.........itXtt0%00000000XXX0xtt000000000%%%%%0%%%000%%%%000totX00XtX00ii%.............::.........
-.:...:......%it........toXtX%X00XXX0XXXXX0tt0X0000%%0%%%00%%00#00%%00%#X%000XtX0X%toX0+x.....:...:..............
-:......:....Xii.......0tXoXXXXXXX00000XX%to%%X%0000%%#%00%%tXXt00%%%%%0%t:t%%0XtX%00xoXx0...:......:............
-..........:.ot....:..XoXtXXX000X0%0%0X0%0tt%%t%00%%%%%00%X0XXXtt00000X%0%%it%0t0t0%XtooXo%............:.......:.
-..:.....:..:o%.......ixoXtoXX0%#00%t%0X%%X00%X0%%00%000oX0tttXXtX0XX0X0#%00o00Xo0xx0otoi%o....:.....:...........
-............X0.....:XiiXxo000Xt00%X0X0X%00%%X0%00%#ttttt%XXottXttXtX%XixX#0000Xtxtoitttx-x%....................:
-.:..........%%.:...:i-itx000tX%0%%00XX0%000X0%XX0XxtXttto0Xottottotx%%0XX00%X000Xotoitot+-i..:.............:....
-.....:...........:.X:+o+o00%0o0%0%00Xtt#X0%X0o-+XooXtXtttXX0t--xooXtx0XX000X0Xt%%ttXxioot-.%.....:...........:..
-...:....:..........x:iioX%#%o%0o00X0Xtoot#ttX-..+-+xtXXtto%Xx--.t00XX0Xt000X0%tX0%XoXo+ixi.t...:....:...........
-.......:.........:.--xxX0X0X%%iX%ix0it:%tX0i0..:.-.:-XttttottXXXt0X00%XXt00X%00X%000t0o+i--o.......:.........:..
-..................%.txtX%X0%00o%%0X+xo.0ott.x-..:xx+otttttt0XoXt00000%0oX%X0%0X0X%t0ttXo:-+xX...................
-....:.........:..+t:xtX00x%000X0%0Xi0o-XxtX-xo:.:iXoottttttXX%tXX00X0%0to#%X#00000%#Xo0Xii-.x...:.........:.....
-.............:..iio+xXX0Xt00X0t00X0%0tXXo0X0X0Xx:totttXtttt%%t%o00X0XX%0tt0X0%XX%0000tt0X-X-.............%i...:.
-....:...........%0oiXoX%tXX%00tX000%XXXXo%X00%0XiotXtttttXX%+xXX%%XXX000Xt0%X%XXX0XX00oX0-+::.:0XXXoxxxoot%.:...
-......:.........%0ixXo00tXX%%#tt0000000oi%00%%XXXtttXtXt00X00i+0%%#X00000X000X00X00X0Xxx0t..:otX00#%%Xox%.......
-:.:............%XX.oiX0XXtX0X0Xo000%0X0i+000%%Xt%0tXXXXXt%0X%x:X0%0%00X%0Xt000%X0X000Xtx00x.:ttttX0tttX.........
-.............:.%it.Xi0XXXo00t0%t00X0%%0+:0%X%0to%0X00000t0X#%t-i0XXX00X%00oX00%0XXX%0XXii00..ixxi+io%....:.....:
-...:.......:...0+x+ti0XXXx0Xt0%o0000%%t-:00o00%t00%0%%X00%X0%Xx+t0ox00X%%Xt-00000Xo%000x.-Xo+iixxxtoxXi:........
-..............:00+0oo0XXtxXXt0%oXX0X0%ii.X0x00%00X0%%%00X%t0%0txi0t+0%t%00X-o0000Xto000o::-io-iixxot+ixXi.:.....
-..........%....%tx0x000XXxXtX00ioXXX00+i+o0%X00%0XX%%%%tX%Xt00ttxX%i-X0XttX--xXX0tX+000X-+i..+-iiiiiiiii+%..:...
-..........t%:...xo0x000XXxXXX00oo000XX0+xiX0X000%000%%#tX%%i00txt-Xi.xX0000i:-%00ox+iXX0+:-..oixxxxxxxxxx:o0....
-..........tx0..+xX0i0X00Xi0tX00to000X0%+oit0tX0X%00000%%X%%-%Xx:+itX+itX0X0x+:x00oi0:00Xx+..:ixoxxoiixiixi+x....
-......:..:.to%ittX%+000X0+XXX00Xo0000X0iXxxXXx000X000%%0%0%:xXt+0iioxixxo00t-x:o00io::t0X+:..oxixxo-.x+-iiiiiX..
-.........::.%tti00o:00X00itXXX0Xot0000Xi%ox00+t00X000XX000%ii0XiXti+Xio:.tto:io+%0t++i-i0++:.++xxixx+t-0oi+iix..
-.:...:.....%0Xot%x++0XXt0XoX0X00x.0000Xi0oxtXt-X000%000X00%++XXiixXt.-:..:-i::..+%X.+ii++ii:::--xoxxx-x...Xx-i0.
-:...--%%00%tXtoo+ii+t0XoX0xo0000o:xXtXt-tto-00:+00000000XX0+ootiio.:.::.:.:o0t.:-it:+ii+i+x:i::--+xxi++0....0x-X
-....Xtotoxoox-i++ixxtX0otXix000Xo-+XX0Xi0o#ix%::X00000X0io0itxox+:::.:..::::0t.-iii.+iixxix:+-.----+ii+i......%0
-..:..it%Xoxxoxxxittoot00o0x+0000t-io0XX+0Xto+0i+xXt00000-+Xxtxxxi-ti.--:.o+:%X+:xi+:iiit%to.+t:-:---iii:X.......
-..............Xt00xoox00o0Xii0X0X:xio0X+oxxxxxx+ixtt0000++ox0xittX0t+xtxxXio00o+0ooxoxiX00X.-0:--:+---+-x......:
-.:..........%it0xi:o+:tXox0X:x000:xo-+i::..::.-+xiXxX0oX+xioxXXXt%o-.xtXXti+%0t+%0o0X%%%X%0..%---:-+--::i..:....
-.....:.....Xx%oiix:x--i0t:X0X.0X0+i:::Xt:.:...:::iixi0ixxooti%XXtttoit+ii-io0XXxX%iXX%0XX00::ti--+.----::....:..
-...:....:.tooi+iiii:i--0X:+X%.+X0t.:iXtx::.:..:.:Xxx+XixtXt0tXttXt0X0%t00xtt000ttxitXiott%0+::o:---:+----%......
-....:..:.0+ii+iixxx.ii+.X:.+%-x+i0i:.o000:.xx-xt-%t%toiX0tooXXtXXttX0tXXX00t0t0tX-+oX.oot00i+:o.+--::-----X..:..
-.........ix+iixx..i:x-+i+-+-iii-:i+x+-XX-ttoo0Xt-%toxo0t%totttttttttttttX0X00tot0%0oX:0%00Xx+x+.----.:----+x....
-....:...0-++ixi.::-:x.-i-:ii-i-++i.iotX0+-0++toxtoXtooX%00tXXXXXttXX00tX000%0%ix00%%Xo#0%%oxio-:+--+:-i--+++o...
-......0t:-+xxx+ti::+i:-+++ii-iii+i::+x0%t%%XoiiotXttto%0tXtXXtXtXXX0ttXX0000XXi+%0%XXoXX%0oo+o+-----+:io-+--++-.
-....0tto:-xx+x0%:-:iii+ii:+i+ii+-i:-..o0X0X%%toX0tXXXX%0ttxtttXXXXXttX000%00%to-0X0x0%Xt%0xo+o+:+++++--xo::-+-i%
-..0ttXoo--x++%:+.-:o+oxoX-+iiii+-x::---t000%XtXX0ttX0X%%0t%tXXt0XXXtt0000%%%XoX:tXXo%Xtt%0io+o+:+++--+-x.X+--+-x
-:00X%..t.-xio.t:--:0.tot%x+iiii+:i-+-:-:%X000X0X%XtXt0X00%%0tXt0XXtXX00%00%XoiX-tXXt%XXt0txtio+:++---+-:0.ti:+i-
-X%......%++o.:--i+xx:XtX%ii+xiii:+--+i%o-X00000XXXXttt00000%000tX0%0%000%%%0+toooXX%0XXo0xttix--i+--+---+:..t:+x
-...:.....iiX.--:xiX-+xtt%XX+xiii:-i:-x..-ix0%00000tXXX0000000000%00%%0%%#%o-%txXXXttX0Xt0-Xti-+iii+--++i:-...t-+
-.........t0.++--xi%:xxox00tt-oi+--i.+o...%ix%%00%0000000000X00%0%0%%%%%%0oi.#%xotXXoX0oo0:0t-o+xxii+-+--:x:...%i
-..........:xi---xoo:xixx000%otx++-+.-t.:...%itt00000000%00%X00%%0%%%%%%t-X..00oxXtoXX0xot:tX-+iiixxi-++--:X.:..%
-...........x:+--+i-+i++Xit00%o%+-i+-:X......-Xto%X000%0%%0%00000%%%%%%i+i...%%0+%xxXX0-t--+Xixxxxxxx+++++:-o....
-..........t::--+i+i+ii+%-x%XX0i+-i-++%:.....0-:..:x%X0%#%%#%%%%%%%%XX+i+t...i0oio+X00+ioit:txiixiixii+--+-:-%...
-......:.0x+.+--ii-+ixo++o-x0000txi-+x....Xi::..:..:+iixtX0%%%#%%%%ii+x+io..:.%xoio0Xo:oxooo+x-iixiiiii+-+-:-X0..
-......0x+i:-+-+i+-+ioox:x++otX0%0toixt0.0:::.......iii+iixooX%%%x+++ix.:i...0ttxxX00+oxiooo++++iiiiiixi++++-i0%.
-.:..io+-i:.++-+ii--itxi++t--oo000t%0xi+ox.::..:-..:-ixxixxx+iixi-xxix+:+-o0:o+txi0Xx+x+xoooxi+:ixxiixii++----o0%
-:..0+-+xi.i+++iii+iixxii:+x-++oxX0%0X%0xooi--+ix+:.::oxxxxxxoxixxxxox-:ixxoi-:oit0t:o.ixxxooox-xixixixxi+-+--i-%
-.Xi-xii-.-i++iiiii-Xiii.+0%%%0t--0%0%Xo+:ixi--xii+:::-xxxxxxxxxxooooo..+xx+-xxo+0ttix:xooii++-::+xxiiiox+++---t:
-titii-i+:+++ii++iix+t+.0%%0%%000Xoi00Xt0i+xxxxxxxx-.::-xxxxxixxoooxxo::-xxxxxx:oo+ix:+xxxiiixxxi:.+xxiio++--++-%
-00o+x0i:i+++i+i+iixxi:+%%#00%%000Xo-ioi0oi+ixxoxxxo-:.:.ixxxxxoootot+:.:xxxxi-xx-iix-:ixxixxxxxxxx:.iiioi---+--o
-0oo%.t-x--+iiiiiiiii--0%#0Xo-000000XXotxit--iiiooooxi:..:-oootoooooo-.::xxxx:-iixi+ioiixxoxxxoooxxo::i+io--+i+-:
-X0..X:oi-+iiiiiixxii.o0%%0%XiX0000000%Xo%i+ixii+xoooxx-...-ottttooio+:::xxxiixxxx+ixoooxxxxxooooooxx.-iioi+++i-:
-...:+%x++ii+iiiiiii-:0%#0%%0%0000%00000o0iiiiixi+iooxoo+:.:-otootoix::.:oxxxxxxx+iooxxxoxoxxoxooooxx--xioo-+-++-
-..X+oX-+ii+iiiixixi.o%%%%00000%%00000%0tx00oiiixxixxxoooi-..:+xtoxxi:.:+xoxxxi++xxxixxoxxxoxxoxxooxoi-iiio+-i+i-
-.o+o0+-+iiiiiiixiix:0%0%%000%0X00000%00to00Xiiiixxxxxxxxi+:....ixxi-...ixxiii+ixooxixxxxxxxxooxxxxxxi-iiixi+i++-
-X-ioo-+i+iiiiixiixx+%0%%0%%%000000X000000XXXxxxiixxxooxxi+++-.::-i-..::-+xixoxxooooxxxxxxxxxoxxooxxx-+iiiioi+i++
-:o00+-iiii+iixxixx-x00%%%0%%000%000%0000000ttoxxxxxixxoooooo+.:.::.:..-:+xxoxooxoxoxixxxxxxxxoxoxixx-++iixxi+ii+
-o%t-+iiiiiiixxiioo:t%000000%%%%%000%0000000t0%xxxixxxxxooooooi-:::::.:+iiooxxxxxxxxxxxxxxxxxxxxixxxx-iiiiiixiii+
-0ti-+ii+iixxxxxxoi:0#00000000%00%000%%%0000%00toxxoxxxxxxxooox:.:::..:xxxoxoxxxxxxxxoxxxxxxxxxiixxoi+xi+iiixx+ii
-x++-+i+i+iooixiox-i%0%0%0%000000%0%%%%%0%0%0%%#tox0xixxxixxox:.:.:.:.:+oxixxxxxxxxxxoxoxoxxxxxxxixo+ioiiiiiioi+i
-o-+iiii+ioo+-xxo+:X%%%%00%%00000%00%#%%000%%%00t0xoXoixxxxii::...+x-...:ixxxixxxxxooxxxxooxxxixxxxo-oooiixiixiii
--+ii++iioox+-iox-i%%0000%%%00%%0%0%00%%%%%0%000%00toooxxxxx..:::-xxxi::::-xxxxxxxxxxxxooxxxxxxxxiit-xoooiiiiixi+
-+ii+i+ixox-+ioo:++%00%0%%00000%0%0%00%%00%0%%00000000Xxoxi.::.:.+xxoxi.:.:.oxxxxxxxoxoxxixxixxxixit+ixotiixiioi+
-+iii+ixoi++ixo-+-+%%%%%0%%00%000%0%0%%%Xt00%0000%%0%%Xox:..:::x-+xoxxxx::.:::+xxxxoxxxxxii-iixxxixo+ixxoxiiixoii
-iiiiioox++xoo--x-i%%%%%00%0%%%%%00%%%%0ox0000%0%%0%%%%o::::.:ixi+xxxxxo+-i::::-xxxxxxxxxx-:xxxxxxxiioxxttiiiixti
-i+iixox++ixoi.io+x0%%%%00%%0%%00%00%%%%o-00%00000%0%00::.::-xxxx+xxxxoxxi+i-.::.xxxxoxxxx-+xxixxix-ioxixtxxxiiti
-+i+xox++ixo-:+xo+i0%%%%0%00%0%00%%0%%0%t.%0%%0000000t-.::.+%oooxixxxxxxxx+ii+:::.+xxxxxxx:xxixxixx-xxxiiooxxiioo
-+ixoi+-+ioi::oxo-i%0%0%%%0000000%%%%%%%x-X0%00%000i+...::+.%0%ttixxxxxxxxi++i+t::::oxxxxo-xxxxxixi-xxoxxxotoiiit
-xtxx+iiix-:-xxxx-i0%#000#00%%0000%0000t+tX0%%00000-:.::.i%.%0to%otoxxxxxxxi+ioxt::..xxxo-+xxxxixiiXxxxxxxxooxiio
-oxi+:xxi+x:ioxxx.+%%%%0%00%000%0000%00X+%0%%#0%XX:.:.::X00..::x+t%toxxxxxix:+ixoo:.:.xox:ixxxxix-:Xxxxooxioooxix
-xi-+xxioi+ooxxx:ox#%%%%%00%%00000%%0%0%it00000%i.::::.X.%%.+%.xi0%%%Xoxxxxxi-xxoooi...tx:xxxxiio-+it-xoooixooxxx
-iiiiii%Xxixxxx+otx%%0000%%0%0%%%000%0X%+otX%0x:::...:0%.0%.:0xotX%000%%Xoixx-+xxxoxi..:i-xxxxxxo-i+Xi+xxoo-+ooox
-xix-o.%xxxxxxix.ti%#%#%#%0000%0%0000000-xotXX.:.:.:iXi%.+0i:%%xtXX%#00X%%0oxi-ooxoxx+:.:-xxxxxxx+ooit+ixooi:xoox
-+ix0.Xiixxxxix%:Xi0%#%%%%000000000%000%:xtti:..:::t0%t...X%X0%%XX%#%00%%%%00ti:iooxxxi:..xxxixo:+otittiixooi:xox
-iXo:X+ixxxx+i0..0+0%%%%%%%00%0000000%%%:0ti..::::o.%0t...o%%%%%tX%%%00%%%%%%0Xi+xxxooi-..iixxxii+xoi:0X+iooo-+oo
-%.:%iixxxiiit...0+00%%%%%%%0%0000000%0%+0+.:..::X%.X%i:..+%%0%0%0%0%0%%%%%%%%%%oXooxxxxi.-ixxx+%i+oo+oio+xooo:oo
-..0iiiixi+-%....-it00%%%#%%%%0%%00000#0+x:..:.-o0x...:....X%%%0%00X00%%%%%%0%%%X%%0toxoo+.xxiox.Xiiotio.x+xooi:o
-.tiiiiii-+.......o+0%%%0%%00000000%%0%X-.....iX00..........t%%%00X%X00%%%%%%%%%%Xxox.%tot:ixx-o..0-ooi+.%++ioo+-
-%++ixi-:x.....:..%.0%%%%%%0000%00%00%#X::.::++%0..:........:%%%%%t%%0%%%%%%%%%%%XX:+.:+0x+:xx.0.:.%xooii.+x+ito+
-+iixi:i0.....:...+:X0%%%%%00%%0000%0#%t:.:::%.%%...........:...%%tX00%%%%%%%%#%%xo0....:xo-+--.....xxoo+o:0xiitx
-iii++0..........:.xt0%%%%0%%#%%%%%%%%%t:::::x.::..:...........::%tXX00%%%##%%%%%%oo..:...i0:.0..:..Xixotx..xo+it
-i+:x%.:...........Xo00%%#%000%0%%%%%%%t..:t0i.......:...........xX0X%%%%%%%%%%%%%0t......:xi+.....:..xxoo%...o+i
-+o0...............xx00%#%#%%%%%%%%%%%%X.:t0i..:.:................0%000%%0%%%%%00%00t.......Xt.:......0ooox%...t+
-:............:.....x%000%#%%0%0%%%%0%%X.x0#t...............:.....%%%0%00%%%%00XX00%0....:..xtt........oXotxt...t
-...:.......:.......i000%%##%%%0%%%#%0%X:x%0%.....:.......:.......tXX000%%0000Xit%%%0........%oo:.......:Xoiio...
-..............:....xt00%0%000%%%%%%%%%Xio00.:.ixi...........:.....X%%0X%000%%Xxt%0%%......:.oo0.........ttoix0..
-................:..t+00X%000%%%%%%%%%%Xio%i+%%xt+.............:...t00X0%%t00000000%0.:...:..+XX..........itoix%.
-...........::......0.000%0%%%%%%%###%%0-0ttto0++.........::.....i.oX0X0%%%%0%%00000X........i0t........::..%tixX
-............:..:...%:t0000#%%#00%%0%%%%+ooooX%%i..........:..:.:%otX0X%%%%%%000000X%:.......0Xt.........:..:xxio
-......:..:.........X.x0X0%0%%%%%%%0%%0%io0XoXx......:..:.......:0%t0XX000%%#%0000%X........-0Xo...:..:.......0ix
-.........::........-::t00%%%%%%%%%%%%0%+iXttt0%+.......::......+%Xt0iX00000%%%%0XX0x:......0X-X......::........o
-.:...:.............+:.x000%%#%%%0%%%0%%itXXXtttX0o.:.......:i:+%%xto+%000000%%%%00t+......0Xx+:..:..............
-:......:..........%xo::000%%%%#%%%%%%%%+xixoXtttt%.X%0%0%%%%#X00Xi++t%%0XX00000Xt%0......%Xx+%.....:............
-..........:.......oxo:.X00%%0%%%%#%%%%%-+xxoooXXX00XXXXXXXXXoXtXt-+x%%%0oxXXXXtX%00%0%00XXxio.........:.......:.
-..:.....:........xixxi:o0000%%%%%%%%%%%.ixxiootX0tttXXXtttt0XotXo:oXX0%%t:iXXtoX0XttttttXxx0..:.....:...........
-................itixxx+i0000%%00%%%%%%0:.::-tootXtXXXtXttt0XttXooiX%000%%o.-iototoottt++ot:....................:
-.:.............+i-xxxxx+0000%#0%%%%%%%%::..::+iooXXXXXXXtXXotXoiii0%00XX0i.:xx+xttxiix:+.....:.............:....
-.....:......%Xxi+xxxxxx+t000%%0%%0%%%%0::.....::::::.:-++--::-::.....::::::...i+-+ixot+X.........:...........:..
-...:%0Xtoxi::+iiiioxxxxio0000%%#%000%%0:.:::..:.::.:.::.:.::.:..:.:..:.::.:.::.-oooxoxx-.......:....:...........
-XtooottXXxxxi+iiixxxxxxixtX00%#%%%%%0%0+ixxxi++ii-::.::..::.:::--..:..::.::+t-:xoxxoo+X............:.........:..
-0%000000XXXX%%oiiixxxxxo+ttX00X00%%%0%X++xxxxxxxxxxxooxxxxoiiixx....:Xi.......ooxxxxx+i.........................
-X000000000000%%+ixixoxxo+toX00%%%%000#Xiixxxxxxxxxxxxxxxxxxixx+:.::.+X+.::.::.ooxxooio..........:.........:.....
-0000XX00%00000Xoiixxxoxo+tot00%#%%%0%%Xx-oxxxxxxxxxxxxoxxxixx.:.::.:iii.:..:.:oxoxox+X.:.................:....:.
-0000000000000%XXxxxxxxooioxt000%%%%%0%Xx:oxxxxxxxxoxxxxxxxxi..::::::ox+..:::::-ooxxx-X..........:...........:...
-0000XX00000000%%iixxxixxxtxo000%%00%%%0o.xxoxxxxxxxxoxxxoxx.::.::::.oo+..:::..:oxxxt-....:........:.............
-0X%0XX00X00%000%xixxxxiix%ox00%%%%0%%%0o:xoxoxxxoxxxxxxxxx+:.:.:.:.:ot-::.:.:.:+xxot-.......:.:.................
-XX0000000%0%%%#Xoiixxxi:o0txX0%#%%%0#%0o.xoooxxxooxxxxxxxi.:::...::-o-::::...:::xxot-...:................:.....:
+                                                                 00txi-..+i++ixxtXX0#                                                                
+                                                             Xo+-+oxxotttXtttooxoxxxi++iot                                                           
+                                   %XttttoxiioX%     #XxixoooooxtXXtoXXXXXtXX000%%%00Xoxxi---o                                                       
+                              0toX0000%%##%Xtoii+ix-.:-it0XXXX00%#XotXXXX0%%%%%00%%000XXXX00t+..+t                                                   
+                            txo0##%0tooooxxiix-:-oxi+ioX%%%%%X%@0xttooX0%0%%%%%%%%%%%%%%0000XXX0t- .t                                                
+                          txtX%XXoxxotX     0i..+xixoxixoX%%%Xt0%toooX0%%%%%%#%%%%%%%00000000000XXo+:-o                                              
+                        %xt%#XxioX%        i .xXtXX0%Xtoiio%%#%#%ooooX00%%%%%####%%%%%%%%%%00%%%%00XXtiit                                            
+                      %oo%ti+iX         %- :ttXXX0%%%%##%X+i%%%#%XotXX00000%%%%###%%%%%%%%%%%%0XttXX0XXXx-t                                          
+                     tx0Xx-o           : iXXX%%%%%%%%%##%00Xt%#%%X%%%%%%%%%%%%######%%%%##%%%%#%%0XtoooX00i-o                                        
+                    oiXxio           - .tX000%##%%00%%XtttXXX0%%%%%%%%%00000000000%%%%%XXX0%%#%%%%%%0XtxtXtx::x                                      
+                   0i0++0          0. +tX%0%%##%XttX%0tt00XXXoo%%%%%0000000000000000000toootX0%##%%%%##%XtX0o- :#                                    
+                  0oX+t           o:-ottX0%%%%XooX00XXXtttto+ix%000000000000000000000%%%00XtoxotX%#%%%###%XttXx:.                                    
+                  oxi#           +-xXXtt%##%XXX0XXXXXXtttXi+o+%000000000000000%%%000000%%#%%%00tootX0XX0%0X00XtX+:                                   
+                 Xii            i-xtootX%00XXXXXXXXXttttXx+xoo0X000000000000000%%%0000000%%%%%000XtoxtXXXXXtttXXt-.x                                 
+                %x+o           x+oXooX%00XXXXXXXXXtttttXtixXX0XX0000000%%00000%%##%%%000000%%%%%0XX0tooX%XX0XooXXX:.                                 
+                X+i           XxttxtXttXttXXXXXXXXtttX00xo00X0X00000000%%%%%00%%####%%%00%000%%%#%%%000tot%00%tiitX+-                                
+                x+           XottottttXXtXXX%0X00XtX0%%xxX00t%0000000%%%%%%###########%%%%%%%000%###%%0XXtxX#0XXoixtxx                               
+                +i          o+oootoxtXXX0X0%0X0%0tX0%%0ot0%0t%%00000%%%%%%X0%################%%00%%##%%XottxoX0oooxioooX                             
+                +o          i+oxtoioXXt0%%%0X%#%00%#%%XtX%%%t##%%000%%####0X0##################%%000##%#t+tti+tXxoti-xxo                             
+                ot         x:i+oo+oXXX0##%0X%######%%%XX0%%#X%###%%%#######0X0##################%%%0X##%#0+iXx-xXxxt:.ii#                            
+                00         : :oo-xXX0%###00#%######%%000%%##%%##############XX%############%%####%%#0tX#%#Xxito-+toxt: .x                            
+                          i .-x-+tXX%%##%0%%%#######%XX0%%#%################%tX%############%%#######0tt%%%Xoxto-:ioxo.                              
+                          : :x-:tX00%###%##%%#######%XX%%##%#@@##############Xt0#@@@#######%00#########ox%%%Xoxtt-:ioxx  0                           
+                         0  ++:tX0%%%#%%###%#########tX######@@@##############tX####@###%###%tX#######%#tx%%%0oxtt+.-+++ +                           
+                         : :i+ttX%00#%%%##%%#########oX#####@@@@@##@@#########%o############%XxX######%X00t0%%0totti.:.. .                           
+                           i+xtt0Xt0%0%%##%%########0xt######@@@@@#############tX###########%0oxX%%###%XX0XX%%%Xtoto-.. :.                           
+                        X :iittX%xt%00%##%0%########Xit###@##@@@#@#############%o###########%%0xo0%%##%0XX0X0%%0txoXo:.-  i                          
+                       #o iittX0XxX00%###00%###%%###Xit########@@#############%%XX%#########%%0Xxo0%##%XXX00X0%%0xxtXo.:o  x                         
+                      %@i.+xotX0toXX0%###tX%##%%####Xxt%##%##%################%%#iX%##%%#####%%0txt0%#%XXXX00XX00tixXXi xi            %%%%%%t%       
+                      %#+-+xit0XotXX0%###oX%##%%####t+o%###%%###############%%#%#i+0%#%%%#####%0Xot00%#%XXXX%0XX0XxioXX  : +  Xtttttx+++++iot%       
+                     %#0::xiiX0XotoX%%%%#xX%##%#####o-o%###%%##############%%%#%#t t0%%%%#####%0XXX000##0XXX00XtXXt+xX0i   :xxttX0%%%%0ti+o          
+                    #%@x :o+xXXttooX%Xt0#iX%%X0%####i x%###%%###%X%#########00%##%  00%00%####%%XXtt%X0#%XXXX00XXXXi+oX0.  0%XX0%%%%%Xoio            
+                    %#@i tx+XXtttxo00tt0%iX0XX0%####i i0%##00###0t%###%%####0X0#%0i i0%%XX%###%%0Xto%XX0%0XXtt00XXXt-iXX0  :-----:-iio               
+                    0#@: 0i+XXXttio0Xtt0%+X0XXX0%%%%- +0%##00%##0t0%%%%%####0X0%%0t .o0%ox0%##%%0XXx+00000XXXoo%XXX0: .xXt .+-+i+::+o                
+                    0@# i0ix0XXttioXttt0%it0XXX0%%#0: -X0#%0X%##0XX%%%%%####%XX0%X0-.-00o+t0###%0X0o t00XXXXXox00XX0-   t0o ---+iotoi:+t             
+                    0@x 00+oXXXXtiotttt0%ix0XXXX00%X+ -t0%%X0X%#XXX0%%%%%###%XtX%X%ii.o0t:.00%%00X0X.-0000XXXoix0XX0o:.   oo --+ii++ii:.-xX          
+                    %%-oX0+XXXXXtioXttt00x-0XXXXXX0X-::xX00t0X%#0XXX0%%%%###0Xio0X0ix%-X0+ -XXXtooot. :XttXtoti-XXXXX-. -   . ------+-----:-%        
+             tX      o+X0t+XXXXXtiotttt00t-XXXXXXX0o--.iX00t0X0%0XXXX%%%%###00-i000ii#--X+  -ttttttX:. +XXXtiix.+0XXX-: .   +.-+++---------:.i       
+             0io     +xX0i+0XXXXtioXttt000+tXXXXXX0o-+:+t00oX0X0%XXXX0%%%%##00::000+ -..to+--xXXXXX0+.: XXXXx-x  oXX0i:. - :+iiiiii++-------- -#     
+              t+x0  %-XX0-i0XXXXX+xXtttX00xx0XXXXX0x:i++o00ox0XX0XX0XX0%%0%#00+ oxo: oXx+Xx:+-ioXXX0x x  XXXt-::  x0Xo:: : :++++iii-   .:-----:-%    
+               %xxX +x0X0 xXXXXXX+xttttX0XX:XXXXXXXi:ot-iX0X:X00XXXX0XX0%X0%00+ -00x:0#0+-ti+i- -t00o ix: XX0x::   +XX-:    -+++++ii- +ti-:.----.x   
+                 tox-XXX- oXXXtXXxiottXX0X0:+0XXXXX+:t%i+o00--00XXX000XXXXX000+-:X0x-txi+:-x-:.   -i+  .: :X0o-  -. -xi:: . . :+++++i-:x   x+:::-:t  
+               %XXXix00:: tXXXotXXixttXX0X0: 00000Xi:tXx-ioXx o000X000XXXXXXX0+-:o%x+x:+ot-        .-      +0X- .---..+:- -  . .+ii++i-.x    0x: -i% 
+           %%0txo%oi%i.++ ttXXoxXX+itXXXXX0i +0XXto- +xx+:xX0  00000000XXXXXX0--+-%x-.xt.           tX0i   .+X+ .-----..- .+ .   :ii+++:.x      X- . 
+      txxxtX00Xtx::+.:++-.toXXoxt0o:i0XXXX0i  xotXXi:X##%--o0: x000XXX0XX0oio0--o:Xi+o               0Xx : -:-+ :++-----+  t    .  :i+-+ :         oo
+      Xtoto+-::--. ::--xi:totXtxxXX--oXXXXXi :-t00Xi:X#%0t:+0x :o0XX0XXXX0x +X-+o+xii:  -+        .  %0i + --.  --+-xoii+  0+    .   ---: i          
+           #%0tottoox-o%t:txoXXoitXx.iXXXX0o i-i0XXi:oXoii-.Xt -:Xtt0XXXX0x -t++Xx-i-o:+0i  .+.  io- @#o+- +-:.:+--+t%#Xo  0X    ... .:++ :          
+                   ot#%0+:o::0XXxo0X-:xXXX0t i+-i0X+.oxiixxx-0:i-.txo0XXX0i.-i+i0o+-00t000xixxtttto-o@%ox:+Xtoi+xx-iX##Xt: o0: .  ....  .: x         
+                 i+tXi-- +x  o00x-oXX: iXXXX +i- .-           + ++-xit0Xxo--+-+x#otX###%###X++otXt++#%%#o.oX0#%XtX%%%##0X: .0o      ....   -         
+               X+iox---+ x-  -XXx :XXx  0XX0.-.   .::            --i++XX+--+iiio#X%########0x:-++: -##%#t.XX%##%tX%####00-  tX       ....            
+              0xxx+----- x :..x0X  x00  +0X0i-   -oi+.           ++--:+t-:ixtoxt########%###%i+-+xt%#%%#X-Xt###0tX####%%0x  -%  ..   ..... .         
+             t++------+-+  -:..xX.  x0- :-tXo   .XXtoi    .   +  X%Xx-:i-+oX%%0%#####################%%#%iXX###0X0####%00x.. X. ...   .... .+%       
+             ::-----+++.+ :-::. +:.  io.-- :0+-  .t00#- .+ioxooo.0###%Xxit########################%##%##toX0###0t%####%0Xx-:.:: ....   ......:X      
+            -:::-+++-   - -:  -:.  : .i-:-  : .+:.+t%#0tti-xXXXx.%#####%000%%#####################%#%%##iXx0%%%Xt##%%%%0oi+:+ : ...       ....:x     
+           i :::+++-    . +:  --.  -:.:- +.:-  +ixtX0###0-.:oti+x########%00%##############%#####%%%%%#%-X-00%%Xt##%0%%0xi+.x   .....  :. ......i    
+         0+ ..-+++: i% .  +:  --:.---.:---:.-:  :xo%%##00%t- :.t########%00t0############%#######%%%%%#t:X:00%0tt#%XtX%0xxi.x:  ......  x+. ...:..   
+       txi: .:+++-x0@.   .--:.--: :--::---:.--    i0#####%0%###%%#######%00ot%###############%%%%%%%%#%i+i:0X0txX#XtoX%0+o+ i+  ....... : 0: ....:.  
+      xoXt:  -+-.iX@o  . ---i+-xx..:-::---. --     +%#%%#######%%#######%00toX###############%%%%%%%%#X+o: XXXox00ttoX00-t+ ii  ........ +  :  ..:..x
+   0xxX#@o.  ++.-X@@   . t+:xi-t0-.-+-----. --   -. i#%%%%%#####%########%%%tX%#####%########%%%%%%%%%oiX  tXXoo%XttoX0X-0+ ix  :......: .   x  ..-..
+ 0tt#@@@@t   i-i0@@i  + .0: xtxt#o::++----. -- -     i%#%%%%%%##%%#############%####%%######%%##%%%%#X-+t:+oXtoX0XXtxo0x+%i.ii  -:....... -   %. .:-.
+X%@@@@@@@@#i.::o@@t   X i0  XooX%#o::++-+-: :+ :.:00o:iX#%%%%%%###########%%%%%%%%%%##%%%%%%%%%%%%%%X.i#ixxoXtt0XXXtxtX-x0i.i  .+-:....... +    o  :-
+#@@@@@@@@@#o::x0@#+  :t tt .ioot0%%i.:+-++.  +  .:%@@X+-o%%%%%%#%%########%%##%%%%%%#%%%%%%%%%%%%%%o.x#%+totXttttXXoxto t0i....:+-:.......        :.:
+@@@@@@@@@@@%i+0@@X:  -x 0- --oxx00%%:.i+-i  .+  .-#@@@#i:x%%%%%%%%###%##%%%%####%%%%%%%%%%%%%%%%%%i-0@%#+0xtttoxXXXxxti X0x :i.+++-:....... t     t+.
+@@@@@@@@@@@@0X%@t. . -x+X .+-ioi0X0%0-io:i :.:   i@@@@@@0+-o#%%%%%%%%%%%%%%%#%XX0%%%%%%%%%%%%%%%x:i0@@0#+%+tXoioXXXixX. X0i.+ -++++-:........#      o
+@@@@@@@@@@@@@@@X  .. :+x- -++-t+x%XX00ioo- -  .  o@@@@@@@@%iit0##%%%%%%%%%%%%#%%0X%#%%%%%%%%%%o:.x#@@@X%xx+0x+xXXXi-ox  i0o :+++++++-......  .%      
+@@@@@@@@@@@@@#t.  . ..-+:.:+-.xi.x0XX0Xxtx -: :  t@@@@@@@@@#Xo-.iX%#%%%%%%%%%%%%%%%%%%%%%%%%t-:.i0@@@@%%X xi:+XXXt.:o-::.0t +++++-+++:......  .      
+@@@@@@@@@@@@@t:  .  ..i -::++.-t::t0XXX0+x :+ :  %@@@@@@@@@0.     .o0##%%%%%%%%%%%%%%%%%%%0i::..o@@@@@#Xx t: tXXX+ +x-io i0 -++++--++-.......  x%    
+@@@@@@@@@@@%x-  ....-.i :-+ii: xx.-t%0XX0Xi.i. .-@@@@@@@%i          ::-io0%#%%%%%%%%%%%%t+..+- +#@@@@@@0-ti-+XXXt -t++xxi X+ ++++----+-:...... .X%   
+@@@@@@@@@%x:.   :...--: :--ixi..o: -t00%0%%o-+:.i#@@@#i             +++-:::-ixt%#%%%%#i: :+++  .X@@@@@@oxi+xoXXX-.o+-ixxx+ t :+++----++-:...... xX0  
+@@@@@@@Xx: ::  :...:--. .-+xx+. :i. +xxo0%##%Xx+-:-itX              .+++++---:::+iotx- .-+++-    xX#@@o:xi--tXX+ -+:+xxxxx: . ++++---+++-....... t00 
+@@@@@@x. .--  .:..:----...ixi-:..ii  .+itt0#####0x: :-.      --x.    -+++++++ii+-:.:::+++++i:  i+-it#0  t0:iXXx..+.-xxxxxxii. -++++---+++:.......:%00
+@@@@X. .+--  .:..:-----.i-:++--:  -o+  .+.oX0%###%0Xtt0o: :i+ ++-     -+++++++++++++i+++iii+   -+++i   -ii+XXo. x..iii++ixiiii-++++----ii+........i 0
+@@x. i+--.   :..:------+ ox--+  :X#%%%%0oi iX%00%##0+ .-+-:..+++++     .+++++++++++iiiiiiii:   :++-  iiii oXoxi--.:iii+--:::.   .+++---+ii:......::o 
+t-+xi-:.::  -:..:-------- it+  i%%%%%0000XXox+xXX0%#X+.:-+++++++++:      -++++++++iiixxiiii    .++--+++i :oi::+: .-++++-+++++-.    :----+i+........-%
+iX%i-:.+x. ::..:--------+-::  o%%%%%%%%%%%0ox+.:xooX#%+..--+ii++++i:      -++++++iixxxxxxxi     ++++++i .0-.:-+-  .++++++++++++++:  .----ii:...... .x
+#0+.-t    -::::--------++-+  i#%%%%%###%%%#%0Xti--i-+%%+..---+iiiiii-      .-+iixxxxxxxxxx-     ++++++  x::-::-++  -+++++iiiiiii++i.  +---i+....:.. .
+oiX   x  i:..:--------++--   %%%%%%##@#%%%%%%%%##Xoxio%x. .----+iiiiii:      -ixxxxxxxxxiii     ++++- -++++-::-+ii--iiiiiiiiiiiiiiii:  ---+x....::.. 
+      .:o-.::---------++--  x%%%%%%%###%%%%%%%%%#%Xtxox::-++---::+ixxii-.     :+xxxxxxxi+++     +++++++++++-:-+ii+iiiiiiiiiiiiiiiiiii  .--+x-....-:. 
+     +:0i..:---------++--+  %%%%%%%%%%%%%%%%%%%%#%%0oo+-++++--++::+xxiiii-.    .xoxxxxxi-++     i+i+++++++-:-+xi+iiiiiiiiiiiiiiiiiiii. .+--xi....::..
+   %-.0o: .---------+++--- x%%%%%%%%%%%%%%%%%%%%#%00XixX0x-----+++--+ixxxxi.     +oxxxi++-.    :iiiii+++-.:++xi-+iiiiiiiiiiiiiiiiiiii- .---+o-..-.::.
+  X -%o: .:--------+++--+ .0%%%%%%%%%%%%%%%%%%%%%000oio00Xi-----++ii++++iiii+      -xxi++:    .+iii++-:.-+iixi+-iiiiiiiiiiiiiiiiiiii+- .----+x..--::.
+ x :0#- .:---------++---i i0%%%%%%%%%%%%#%%%%%%%%0XXttXXXti++---+++iii++++:.         :+i:      -----+-+iiixxxi++++++++iiiiiiiiiiii+++: .-----x+.:-::.
+i -%#t..:---------++---i+ X0%%%%%%%%%%%%%%%%%%#%00XXXXXXXtii++++++++iixxiiii+++:       :      . .:++iiiiixiiii++++++++++iiiiiiiii++++. :-----+x.:-:::
+ i##t...---------+i+--+x .0%%%%%%%%%%%%%%%%%%%%%0XX00XXXXtxoxii++++++++iixxxxxxx+               -+iiiiiiiiiiiii++++++++++iiiiii++++++..:------x+:--..
+x#%x...:--------ii+--+ii x0%%%%%%%%%%%%%%%%%%%%%%0000XXXXtt0%xiii++++++++iiixxxxxx:          :-++ixiiiiiiiiiiiiii+++++++++iiii++++++i.:-------+x::--:
+%Xx:..:-------+ii++++ii- X0%%%%%%%%%%%%%%%%%%%%%%0000XXXXX00#Xiii+xi++++++++iixxxx+          +++iiiiiiiiiiiiiiiiiii+++++++ii+++++++i+.-+-------x+:--:
+t-+ .:-----:-+xx++++ixx :0%%%%%%%%%%%%%%%%%%%%%%%%0000000000%#tiiioo+++++++++iiiii           .iii+++iii+++iiiiiiiiiii++++++++++++++x+.++-------+i:::-
+-+..:-:-----+xx-.:++xi: o0%%%%%%%%%%%%%%%%%%%%%%%%000000000%%%#0iixXx+-+++++++++:              +i+++ii++++iiiiiiiiiiiiii++++++++++ix:.ii--------i--::
++..::::----+xi-..-+ix. :00#%%%%%%%%%%%%%%%%%%%%%%%%%00000%%%%%%#%oiioti++++++++       .ix+       -++++++++i++iiiiiiiiiiiii++++++++ix.:xxx+------++--:
+.:--:-----+ii-..:-ix: :-0%#%%%%%%%%%%%%%%%%%%%%%%%%%0%%0%%%%%%%%%%Xtoxoi+++++:        iiii+.       -++++++++iiiiiiiiiiiii+++++++++ii.:+ixi+------i--:
+:--------+xx+. .-+x+ - x0%%%%%%%%%%%%%%#%%%%%%%%%%%%0X0%%%%%%#%%%%%%%Xtxiiii:      .  iiiiii-       i+++++++iiiiiiii+++++-++++++++ii::-+xxi+----:x+:-
+--------+xi+:.:-+x+.:- t%%%%%%%%%%%%%%%%%%%%%%%%%%%0Xot0%%%%%%%%%%%%%%#0oii       :o  iiiiiii+       .i+++++iiiiii++++++.-++++++++i+:+-+ixx+-----+x--
+-------ixi-:.:-+x+  i+ 0%%%%%%%%%%%%%%%%%%%%%%%%%%%%oxo0%%%%%%%%%%%%%%%%X.       :+x-.i+++iiiii..:      +++++ii++++++++. +++++++++i::i+++ixx------oi-
+----:-ixi-:::+ixi  :i- 0%%%%%%%%%%%%%%%%%%%%%%%%%%%%o:i0#%%%%%%%%%%%%%%t-       -++x+.i++++iiii-.::.      ++++iiiiii+++ .++++++++++.-i+++ixx+-----ix-
+---:-ixi-:.:-ixi  .ii- 0%%%%%%%%%%%%%%%%%%%%%%%%%%%%t.i%%%%%%%%%%%%%%%0-      .x++ixi.ii+++iiiii-:-+-      ii++++ii++++ :+++++++++-.+ii+--ixx+----+oi
+-::-xx+-:.:-+i+   iii- 0%%%%%%%%%%%%%%%%%%%%%%%%%%%#t -0#%%%%%%%%%%%#o:      .t%ti+xi.i++++++++ii-:-:+.+    .i+++ii++i- +++++++++i:.iii+---ixx+---+ix
+:-ixxi-..:-+i:   +iii- %%%%%%%%%%%%%%%%%%%%%%%%%%%%#i x#%%%%%%%%%%#X-       -%@%0#0xo:++++++++++++:::-+:x-    -i++iiii  +++++++++-.:iiii+--+xxx+---+o
+-ixi++::--+-:   -iiii: 0%%%%%%%%%%%%%%%%%%%%%%%%%%#0-:t#%%%%%%%%%#x.       -t#@%0##%0-oii+++++++++-:-.x+it      i+iix: :++++++++---i+iii++--ixxi+---i
+ixi++ .-++-.::.-iiii+  0%%%%%%%%%%%%%%%%%%%%%%%%%%#X-i%%#%%%%%%%#t        iX%#@######i0txi+++++++++:  :xixx.     iiix  -++++++++: .t++iiii+-+xxxi+--+
+i++: .++-:-xi :iiii+-::o%%%%%%%%%%%%%%%%%%%%%%%%%#%X+iX0%%%%%%#0        .0%X0#@##@###t%%0Xxi++++++++  :+iixx+     +x-  +++++++++: :tx:+iiii+-ixxxi+-+
++-::+++-iX x-+iii++- %+x%%%%%%%%%%%%%%%%%%%%%%%%%#%X-+ot0%%%##+        -0@#0%#@#%@@%#t%%%%%0Xoxii++++ .xiiiiii.    i- .+++++++++ .++X::++iii+.+xxxi+-
+----+--x  o-++ii++-.t +i%%%%%%%%%%%%%%%%%%%%%%%%%#%t--xot0%%X         +X0@@%%#@@0%@##t0%%%%%%%Xtoi++++ :iiiii++.    . :+++++++i- -+-ix::++ixx: +xxi++
+---+.:   x-+++ii++:i  ++%%%%%%%%%%%%%%%%%%%%%%%%%%%t..ixotXt        :o#%%@@#%###00###XX%%%%%%#%%0Xox++: iiiiii++:     :+++++++i: ix--0+:-+iixx. +xxi+
++:.:t   i-++ii+++:x   i:0%%%%%%%%%%%%%%%%%%%%%%%%%%o  ixot:        o%0%#@@@@%%%#%0%#%Xt%%%%%%%%%%%%0txx  iiiii+++-    .+++++++- :xxi-x%+::-ixxi  xiii
+:i%   x.:++++++:.x    x 0%%%%%%%%%%%%%%%%%%%%%%%%%%x -XXx         %#%0%#@@@@#%%%%%0%#0t%%%%%%%%%%%%%%%0o..-+iiiii--    ++++++i.  ixx+.x#x---ixxx  xxx
+t     ::++++++:.x     t 00%%%%%%%%%%%%%%%%%%%%%%%%%i.xX+        -0##%0%#@@@@#%%%0%%0#%t%%%%%%%%%%%%%%%%%t:ii+++ii+--   :+++++i-o-:xxi -X%i::ixxx+ -xx
+    0::+++--+::x      % X0%%%%%%%%%%%%%%%%%%%%%%%%%i:ti        i#%@@####@@@@#%%%%00%%#t%#%%%%%%%%%%%%%%%%tX0tx+++ii++   +++++-i#x.+xii:x#%+:-xxxx+ ix
+   t.------+-.x         x0%%%%%%%%%%%%%%%%%%%%%%%%0+.+        t00#@@@@@@@@@@@#%%%%0%0#X%#%%%%%%%%%%00%%%%%0%%%%tx+ixxi  ++++i.%@%+ +xx+:o#0+:-xxxx  i
+  i:-----+. .          ::%0%%%%%%%%%%%%%%%%%%%%%%%0+        +@%X#@@@@@@@@@@@@@@#%%%%0#XX%#%%%%%%%%%%%%%%%%XX####@%txxxi -+++..@@@0+.ixx::o@%:::ixx+  
+ i:-----.  -           t 00%%%%%%%%%%%%%%%%%%%%%%%0:       .%@%0#@@@@@@@@@@@@@@#%%%%0%Xt0%%%%%%%%%%%%%%%%%0tX###@@#%tx+  i++ x@@@@Xx+xxx:+t@X+::+xx: 
++:-----. -             % X0%%%%%%%%%%%%%%%%%%%%%%%X       :t@#0%@@@@@@@@@@@@@@@@@##@%%Xt00%%%%%%%%%%%%%%%%%tx%@@@@@@#0x+ ++: #@@@@@X+-xxi.i0@%+::+xi-
+----+- :X                x00%%%%%%%%%%%%%%%%%%%%%%X.     :0#@#%#@@@@@@@@@@@@@@@@@@@@#%XoXX%%%%%%%%%%%%%%%%%0xx#@@@@@@@#0: i i@@@@@@@X:+xxx.+@@@i::-xi
+--+: :0                 x-000%%%%%%%%%%%%%%%%%%%%%X     -%##@@@@@@@@@@@@@@@@@@#@@@@@@%XtXXX%%%%%%%%%%%%%%%%%tit@@@@@@@@@%+  #@@@@@@@@t+ixxix@@@@0:.-+
+-. :x                   X.000%%%%%%%%%%%%%%%%%%%%%X    :tX%#@@@@@@@@@@@@@@@@@@@@@@@@@#0t0XX%%%%%%%%%%%%%%%%%0tt@@@@@@@@@#0 i@@@@@@@@@@t++xxxt@@@@0-.-
+.-t                     #.XX0%%%%%%%%%%%%%%%%%%%%%X.  .tt0#@@@@@@@@@@@@@@@@@@@@@@@@@@@%0%0X0#%%%%%%%%%%%%%%%%Xt#@@@@@@@@@@oi@@@@@@@@@@@Xiixx+0@@@@Xi:
+                         -o0X0%%%%%%%%%%%%%%%%%%%%0:  x0%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%00%00%#%%%%%%%%%%%%%%%0X%@@@@@@@@@@%-X@@@@@@@@@@@#txxx:0@@@@%i
+                         x-0X0%%%%%%%%%%%%%%%%%%%%0: -o%00#@@@@@@@@@@@@@@@@@@@@@@@@@@@#0X#000#%%%%%%%%%####%%%00@@@@@@@@@@#tx@@@@@@@@@@@@@0oxi.t@@@@@
+                         0:XXX0%%%%%%%%%%%%%%%%%%%0+.+t0X%#@@@@#@@@@@@@@@@@@@@@@@@@@@@#0t%%XX%%%%%%%%%%####%%%0%@@@@@@@@@@@%i0@@@@@@@@@@@@#0xx+ t@@@@
+                          :x0X00%%%%%%%%%%%%%%%%%%0x-+oX%#@@@####@@@@@@@@@@@@@@@@@@@@@@Xo%%XX%%%###%%%%###%%%%%%@@@@@@@@@@@#xt@@@@@@@@@@@@@@0ix+:X@@@
+                          --0XX0%%%%%%%%%%%%%%%%%%0i:it#@##%%####@@@@@@@@@@@@@@@@@@@@@@tiX%Xt%%%%###%%%%%%%%%%00@@@@@@@@@@@#t+@@@@@@@@@@@@@@@0xx+.o%@
+                          : 00XX0%%%%%%%%%%%%%%%%%%i xtoxoii%##@@@@@@@@@@@@@@@@@@@@@@@#tiX0Xt%%%%%%%%%%%%%%%#0X0@@@@@@@@@@@#X+#@@@@@@@@@@@@@@@@%o+-xo
+                          . o0X00%%%%%%%%%%%%%%%%%%i.ixxxixt%%#@@@@@@@@@@@@@@@@@@@@@@#%XxX0tt0%%%%%%%%%%%%%%#0t%@@@@@@@@@@@%Xi#@@@@@@@@@@@@@@@@@%x-+x
+                            i0X00%%%%%%%%%%%%%%%%%%o-+xotXX0%#@@@@@@@@@@@@@@@@@@@@@@##%XoX0tt%0%%%%%%%%%%%%%%XX#@@@@@@@@@@#0X-#@@@@@@@@@@@@@@@@@@0+-i
+                             XXX00%%%%%%%%%%%%%%%%%t-iXti-it##@@@@@@@@@@@@@@@@@@@@@@@#%to0txt%00%%%%%%%%%%%#0t0@@@@@@@@@@@%X+:@@@@@@@@@@@@@@@@@@@@0x-
+                         o   i0XX0%%%%%%%%%%%%%%%%%t:.x00tottX%###@@@@@@@@@@@@@@@@@@#%Xxoti-X%000000%%%%%%#Xt0##@@@@@@@@#%Xo X@@@@@@@@@@@@@@@@@@@@@@0
+                         -.  :XXX00%%%%%%%%%%%%%%%%t-+otXttooootX%#@@##@@@@@########%%o+xi-+0#%0XXXX000%%%XtX###@@@@@@@#%Xt.-#@@@@@@@@@@@@@@@@@@@@@@@
+                        %-x.  tXXX0%%%%%%%%%%%%%%%%X-:+++iooooxot0#@#%%#%%%%%%%%%@%0X0i-:.-t%%%XttXXX000%%ot%0#@@@@@@@#0Xt- %@@@@@@@@@@@@@@@@@@@@@@@@
+                        x-ii  iXX00%%%%%%%%%%%%%%%%t--xxxotooootXX%0XXXXXXXXXXXt#%tttX-:.:o%%%%X+iotXXX0XoX0X0%#%###%0Xtt. %@@@@@@@@@@@@@@@@@@@@@@@@@
+                       #-++i-  t00X0%%%%%%%%%%%%%%%t. .:--iix0X0XtooottttooooooX0xottt. io%#%%%%o :otttoxXXXXtoootttooti.o@@@@@@@@@@@@@@@@@@@@@@@@@@@
+                       %-++++. i00X00%%%%%%%%%%%%%%t  :+++ixxixtoooottttooooooX0tootot::oX#%%%%%%+  xxixotttoxooooooii-+X@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+                      #+-++++--iXX0X0%%%%%%%%%%%%%%t      .xoootoottttttttootXtoxtttot-+t%%%%%%%%o   .xXoiixxoottti  +t%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+                    #i .ii++++-+XXXX00%%%%%%%%%%%%0t        :+i++oXttttttXttttoiX0xi-t.x%%%%0ttX0+   oi-.+xxox-:.:. i@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+                 ti+:.--iii+++--oXXXX0%%%%%%%%%%%%0t                     ...                            -+  .--iii :X@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+           xxi-:...:-+--iiii++--xXXXX00%%%%%%%%%%%0X.                                                     :+iiiiii.i%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+  %toxxii+-. ....::--+++iiiiii+:+XXXXX0%%%%%%%%%%%0X: .-:::..                                        :.  +iiiiiii+-t@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+iiioX%##%%%%%0Xooi-:--+++iiiiii:.ootXX0%%%%%%%%%%%0X- -++++++iiiii+--:::::::::.  :-+++               i+ -iiiiiiii:i%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+##%%%%%%%%%%%%%%%##o:-++++iiiii-:oxoXXX0#%%%%%%%%%0X+ -++++++iiiiiiiiiiiiiiiii----+i       +0x          xiiiiiiii-t@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+#%%%%%%%%%%%%%%%%%#0--+++++iiii-:xixtX00%%%%%%%%%%0Xi.-+++++iiiii+++++iiii++++--++-        -o+          xiiiiiii++X@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+%%%%%%##%%%%%%%%%%%#i-+++++iiii-.xiioX00%%%%%%%%%%0Xi.-++i++++++++++++++ii+++--++-         -+-          xiiiiiii-+0@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+%%%%%%%%%%%%%%%%%%%#X-++++++iii-:xiioX000%%%%%%%%%00i :i++++++++++++++i+ii++ii++:          i+-          :xiiiiii:i#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+%%%%%%###%%%%%%%%%%%%i-++i+--ii--oxixX000%%%%%%%%%00x .i+++++++iii++iii++++ii++.          :xi:           xiiiii+ x@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+##%%%####%%%%%%%%%%%%x-++i++-+i--Xo+xt000%%%%%%%%%0Xo .iiiii+++iii+++ii+++ii+i            +xx-           -ii+ii- x@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+##%%%###%%##%%%%%%%%#t-++++++--:+0Xi+o00%%%%%%%%%%00o :iiiii++++iiiiiii++i++i:            xxo:            i++ix+.o@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+##%%%%#%%%%%%%%%%%%%#0--++++++. i%%oixX0%%%%%%%%%%%0o :iiiiiiiiiiiiiiii++++i:             x:              ii+ix+.o@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@

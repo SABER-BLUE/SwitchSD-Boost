@@ -2,8 +2,8 @@
 #pragma once
 #include <cstdint>
 namespace ui45 {
-// Each cell contains exactly one printable ASCII glyph. The last pixel
-// column and row are blank so neighboring characters remain distinct.
+// Each cell contains exactly one printable ASCII glyph. The last row and
+// column use lower intensity to separate adjacent 3x5 glyphs.
 struct Glyph47 {char ascii; int rows[5]; int green;};
 constexpr Glyph47 alphabet47[]={
     {' ',{0,0,0,0,0},0},{'.',{0,0,0,0,2},3},{':',{0,2,0,2,0},4},
@@ -21,22 +21,26 @@ constexpr auto index47=[]{
 template<class Dot>
 void ascii47(const char* text,uint64_t ms,Dot dot){
     int beam=int(ms%4800)*768/4800-24;
-    for(int row=0;row<120;row++){
-        int d=6*row+2-beam;
+    for(int row=0;row<144;row++){
+        int d=5*row+2-beam;
         if(d<0)d=-d;
         int glow=d<24?(24-d)/8:0;
-        for(int col=0;col<112;col++){
-            auto &g=alphabet47[index47.map[uint8_t(text[row*113+col])]];
+        for(int col=0;col<149;col++){
+            auto &g=alphabet47[index47.map[uint8_t(text[row*150+col])]];
             if(!g.green)continue;
-            // Smooth falloff across the text columns, without hard-edged row masks.
-            int centre=col<56?col:111-col;
-            int level=g.green+glow+(centre>=34?1:0);
-            if(centre<22 && level>4)--level;
+            int level=g.green+glow+1;
+            // Feather the text contrast instead of drawing rectangular masks.
+            if(row>=25 && row<130){
+                int offset=(row*5+2-125)%70-35;
+                int weight=35-(offset<0?-offset:offset);
+                int side=col<74?62-col:col-87;
+                if(side>0)level-=(weight*(side>30?30:side)*level+1300)/2700;
+            }
             for(int dy=0;dy<5;dy++){
                 int intensity=level-(dy&1);
                 int bits=g.rows[dy];
                 for(int dx=0;dx<3;dx++)if(bits&(4>>dx))
-                    dot(col*4+dx,row*6+dy,intensity);
+                    dot(col*3+dx,row*5+dy,(dx==2 || dy==4)?(intensity+1)/2:intensity);
             }
         }
     }
