@@ -52,19 +52,6 @@ static void pm_wire(Desk *d){
     w[2]=pm.rc;w[3]=pm.cycles;w[4]=pm.events;w[5]=pm.sleep_ms;w[6]=pm.success;
 }
 static bool pm_busy(void){return pm.blocked || pm.running || pm.queued;}
-#ifdef CPU23
-static bool pm_busy_for_clock(void){
-    return pm.blocked || pm.queued || !pm.armed || !pm.registered ||
-        (pm.running ? pm.phase!=PM_RAISE :
-        (job_generation!=power_generation || desk.state!=RUNNING || desk.op!=RAISE));
-}
-#include "cpu23.inc"
-#endif
-static bool pm_allowed(unsigned op,unsigned mode){
-    if(pm_busy())return false;
-    if(op==RAISE || (op==SHORT_POWER && mode==166))return pm.registered && pm.armed;
-    return op!=SHORT_POWER || pm.registered;
-}
 static void pm_stop(unsigned rc){
     pm.epoch++;pm.phase=PM_STOP;pm.rc=rc;
 #ifdef __SWITCH__
@@ -492,24 +479,10 @@ static Result run42(Panel42 *p,FsFileSystem *sd,unsigned gen,bool wake,bool *res
     if(ok)pm.phase=PM_RAISE;
     mutexUnlock(&lock);
     if(!ok)return 0xe20b;
-#ifdef CPU23
-    // Only a confirmed T upshift authorizes subsequent FullAwake boosts.
-    bool boosted=cpu_follow && cpu_begin();
-#endif
     mark33(4);
     rc=pm_change(p,sd,gen,&d,104,id);
     if(!rc && p->virtual43)trace33[0]=1;
     mark33(7);
-#ifdef CPU23
-    if (boosted) {
-        if(!cpu_end())cpu_follow=false;
-    } else cpu_follow=false;
-    if(rc)cpu_follow=false;
-    mutexLock(&lock);
-    bool unsafe=cpu_busy || cpu_report.state==C_UNCERTAIN;
-    mutexUnlock(&lock);
-    if((!rc || rc==0xe244) && unsafe)rc=0xe223;
-#endif
     if(rc)return rc;
     return pm_reference(sd,gen,p->virtual43?&p->ref:NULL);
 }
@@ -637,9 +610,6 @@ static bool pm_work(void){
 // Enter with lock held. FullAwake work starts only after a successful ACK.
 // MinimumAwake can be a background wake. It never grants an upgrade.
 static bool pm_event(unsigned state){
-#ifdef CPU23
-    if(state==2 || state==5)cpu_abort_locked();
-#endif
     unsigned prev=pm.events;
     pm.events=(prev<<4)|((state&7)+1);
     if(pm.phase==PM_OFF)return false;
@@ -654,12 +624,8 @@ static bool pm_event(unsigned state){
         bool settling=pm.phase==PM_SETTLE && !pm.blocked && pm.queued &&
             ((prev&0xfffffu)==0x34521u || (prev&0xffffffu)==0x345212u);
         bool repeat=partial||settling;
-        // PANEL/READ64 share our single worker. pm_busy cancels their next
-        // step. An in-flight marker or wake worker cannot be superseded.
-        bool collision=pm.running || (!repeat && (pm.blocked||pm.queued)) ||
-            (desk.state==RUNNING && desk.op!=SHORT_POWER && desk.op!=PANEL && desk.op!=READ64);
-        power_generation++;pm.cycles++;pm.blocked=true;
-        if(desk.state==ACKED){desk.state=DONE;desk.rc=0xe20d;}
+        bool collision=pm.running || (!repeat && (pm.blocked||pm.queued));
+        pm.cycles++;pm.blocked=true;
         pm.sleep_ms=0;pm.lowered=false;
         memset(pm.timing,0,sizeof(pm.timing));
         memset(pm.detail33,0,sizeof(pm.detail33));

@@ -12,7 +12,7 @@
     "permissions": "0x0000000000200000"
   },
   "service_access": [
-    "usb:ds", "fsp-srv", "psm", "spsm", "psc:m", "clkrst"
+    "fsp-srv", "psm", "psc:m"
   ],
   "service_host": [],
   "kernel_capabilities": [

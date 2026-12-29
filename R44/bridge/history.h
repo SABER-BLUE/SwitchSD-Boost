@@ -2,7 +2,7 @@
 #pragma once
 #include <string.h>
 #include "../emummc/source/emuMMC/rec.h"
-#define HISTORY 4096u
+#define HISTORY 32u
 typedef struct { RecWord tag,nonce,boot,hi,ack,pad[10],check; } Poll;
 typedef struct {
     RecWord tag,nonce,boot,hi,live,count,last,lost,session,head,age,mode,rc,oldest,version,check;
@@ -19,12 +19,6 @@ static struct {
     Row data[HISTORY],fault;
     unsigned begin,n,boot,hi,head,last,lost,mode;
 } hist;
-static unsigned digest(const void *data,unsigned size){
-    const unsigned char *p=data;
-    unsigned h=2166136261u;
-    for(unsigned i=0;i<size;i++)if(i<60 || i>=64)h=(h^p[i])*16777619u;
-    return h;
-}
 static void remember(unsigned slot){
     Window *w=hist.w+slot;
     w->at=hist.head;
@@ -76,45 +70,4 @@ static int ingest(const Batch *b){
     unsigned lag=b->last-hist.head;
     if(lag>hist.highwater)hist.highwater=lag;
     return 1;
-}
-// Host cursor is read-only, never advances or erases module history.
-static void snapshot(Frame *f,const Poll *q){
-    f->tag=REC_WIRE;f->version=2;f->nonce=q->nonce;f->boot=hist.boot;f->hi=hist.hi;
-    f->last=hist.last;f->lost=hist.lost;f->head=hist.head;f->mode=hist.mode;
-    f->fault=hist.fault;
-    unsigned *a=f->diag;
-    a[0]=hist.holes;a[1]=hist.highwater;a[2]=hist.failed;a[3]=hist.rejects;
-    a[4]=hist.guards;a[5]=hist.checks;a[6]=hist.raw_irq;a[7]=hist.aborts;a[8]=hist.lastblock;
-    for(unsigned j=0;j<NWIN;j++){
-        Window *w=hist.w+j;
-        if(!w->n)continue;
-        a[9+3*j]=w->at;a[10+3*j]=w->rows[0].seq;a[11+3*j]=w->rows[w->n-1].seq;
-    }
-    if(!hist.n)return;
-    f->oldest=hist.data[hist.begin].seq;
-    unsigned ack=(q->boot==hist.boot && q->hi==hist.hi)?q->ack:0;
-    // Merge immutable prefixes by sequence, including overlapping windows.
-    // Data at or above oldest is always present in the main ring.
-    if(ack<f->oldest-1){
-        unsigned pos[NWIN]={0};
-        while(f->count<79){
-            const Row *next=NULL;
-            for(unsigned j=0;j<NWIN;j++){
-                const Window *w=hist.w+j;
-                while(pos[j]<w->n && w->rows[pos[j]].seq<=ack)pos[j]++;
-                if(pos[j]==w->n)continue;
-                const Row *r=w->rows+pos[j];
-                if(r->seq<f->oldest && (!next || r->seq<next->seq))next=r;
-            }
-            if(!next)break;
-            f->rows[f->count++]=*next;
-            ack=next->seq;
-        }
-    }
-    unsigned l=0,h=hist.n;
-    while(l<h){
-        unsigned m=(l+h)/2;
-        if(hist.data[(hist.begin+m)%HISTORY].seq<=ack)l=m+1;else h=m;
-    }
-    while(l<hist.n && f->count<79)f->rows[f->count++]=hist.data[(hist.begin+l++)%HISTORY];
 }

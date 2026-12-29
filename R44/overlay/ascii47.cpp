@@ -22,7 +22,8 @@ int main(){
     }
     // Negative spaces enclosed by hair and the silhouette in menu44.rgb.
     // Seed on the full asset, never on the cropped bottom edge or highlights.
-    for(int i:{119*w+49,114*w+106,117*w+150,201*w+201,246*w+197,58*w+70})
+    for(int i:{119*w+49,114*w+106,117*w+150,201*w+201,246*w+197,58*w+70,
+               193*w+31,308*w+133,288*w+176})
         visit(i);
     while(!queue.empty()){
         int i=queue.front();queue.pop();
@@ -31,15 +32,31 @@ int main(){
         if(i%w)visit(i-1);
         if(i%w!=w-1)visit(i+1);
     }
+    // The floor is shaded gray. Trace the contact edges of the hip and
+    // fingers in the 224x360 source rather than keying out white clothing.
+    for(int y=333;y<h;y++){
+        constexpr int right[]={179,180,182,184,185,185,184,182,181,178,173,169,165,161,157,153};
+        int end=y<340?179:right[y-340];
+        for(int x=92;x<w;x++){
+            int hipBottom=353-(x-92)*4/24;
+            if(x>=end || (x<116 && y>hipBottom) ||
+               (x>=116 && x<134 && y>=347) ||
+               (y>=350 && x>=134 && x<142+(y-350)*2))
+                outside[y*w+x]=true;
+        }
+    }
+    // Suppress the antialiased white rim along the inside of the forearm.
+    for(int y=288;y<=326;y++)outside[y*w+136]=true;
+    for(int y=268;y<=272;y++)for(int x=131;x<=133;x++)outside[y*w+x]=true;
     constexpr char ramp[]=" .:-+ixotX0%#@";
-    char cells[120][112];
-    for(int y=0;y<120;y++){
+    char cells[172][112];
+    for(int y=0;y<172;y++){
         for(int x=0;x<112;x++){
             int sum=0,peak=0,bg=0;
             // Preserve R44.7 sampling and contrast. Ignore white canvas when
             // averaging edge cells so they cannot create a bright fringe.
             for(int j=0;j<3;j++)for(int i=0;i<2;i++){
-                int k=((3*y+j)*7/10)*w+48+(2*x+i)*7/10;
+                int k=std::min(h-1,(3*y+j)*7/10)*w+48+(2*x+i)*7/10;
                 if(outside[k]){++bg;continue;}
                 sum+=ink[k];peak=std::max(peak,ink[k]);
             }
@@ -48,15 +65,21 @@ int main(){
             cells[y][x]=bg>=3?' ':ramp[level];
         }
     }
-    // Omit isolated specks while retaining small connected garment details.
-    for(int y=0;y<120;y++){
+    // Ignore single cells and disconnected pairs. Diagonal strands count
+    // as connected. Only the offline converter pays for this pass.
+    auto neighbors=[&](int x,int y,int& nx,int& ny){
+        int n=0;
+        for(int j=std::max(0,y-1);j<=std::min(171,y+1);j++)
+            for(int i=std::max(0,x-1);i<=std::min(111,x+1);i++)
+                if((i!=x || j!=y) && cells[j][i]!=' '){nx=i;ny=j;n++;}
+        return n;
+    };
+    for(int y=0;y<172;y++){
         for(int x=0;x<112;x++){
-            bool connected=false;
-            for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){
-                if((dx||dy) && x+dx>=0 && x+dx<112 && y+dy>=0 && y+dy<120 &&
-                   cells[y+dy][x+dx]!=' ')connected=true;
-            }
-            std::putchar(connected?cells[y][x]:' ');
+            int nx=0,ny=0,tx,ty;
+            int count=neighbors(x,y,nx,ny);
+            bool keep=count>1 || (count==1 && neighbors(nx,ny,tx,ty)>1);
+            std::putchar(keep?cells[y][x]:' ');
         }
         std::putchar(10);
     }

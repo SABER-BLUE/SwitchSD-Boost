@@ -27,11 +27,11 @@ static bool file166(const char* path,char* data,bool write){
 #include "controller.hpp"
 #include "crt45.hpp"
 #include "ascii47.hpp"
-extern "C" const char menu47[113*120];
+extern "C" const char menu47[113*172];
 asm(".pushsection .rodata\n.balign 8\n.global menu47\nmenu47:\n.incbin \"menu47.txt\"\n.popsection");
 static bool photo45;
-static ui45::Clicks clicks45;
-static ui45::Fade fade45;
+static uint64_t portraitStartMs;
+static ui45::AccountTaps clicks45;
 static ui45::CRT crt45;
 class MenuRow48 final : public ListItem {
 public:
@@ -41,36 +41,69 @@ public:
         // Keep the standard focus outline, without hiding the portrait.
         if(m_clickAnimationProgress){
             r->drawRect(getX(),getY(),getWidth(),getHeight(),
-                        tsl::gfx::Renderer::a(tsl::Color(0,12,9,2)));
+                        tsl::gfx::Renderer::a(tsl::Color(2,9,15,2)));
             --m_clickAnimationProgress;
         }
     }
 };
 class BrandFrame final : public OverlayFrame {
 public:
-    explicit BrandFrame(const char* subtitle):OverlayFrame("SD Boost",subtitle){}
+    bool version;
+    explicit BrandFrame(const char* subtitle,bool main=false):OverlayFrame("SD Boost",subtitle),version(main){}
+    bool onTouch(TouchEvent e,s32 x,s32 y,s32 px,s32 py,s32 ix,s32 iy) override {
+        if(version){
+            if(e==TouchEvent::Touch)clicks45.press(x,y);
+            if(clicks45.hit(ix,iy)){
+                if(e==TouchEvent::Scroll || !clicks45.hit(x,y))clicks45.reset();
+                if(e==TouchEvent::Release && clicks45.release(x,y,nowMs())){
+                    photo45=!photo45;
+                    if(photo45)portraitStartMs=nowMs();
+                }
+                return true;
+            }
+        }
+        return OverlayFrame::onTouch(e,x,y,px,py,ix,iy);
+    }
     void draw(tsl::gfx::Renderer *r) override {
         using R=tsl::gfx::Renderer;
         auto now=nowMs();
-        int mix=fade45.value(now);
-        if(!photo45 && !mix){OverlayFrame::draw(r);return;}
-        if(photo45 && tsl::cfg::FramebufferWidth==448 && tsl::cfg::FramebufferHeight==720){
+        if(photo45 && ui45::portraitExpired(portraitStartMs,now)){
+            photo45=false;
+            clicks45.reset();
+        }
+        const bool portrait=photo45 && tsl::cfg::FramebufferWidth==448 && tsl::cfg::FramebufferHeight==720;
+        if(portrait){
             r->fillScreen(R::a(0xe000));
-            ui45::ascii47(menu47,now, [&](int x,int y,int green){
-                r->setPixel(x,y,R::a(tsl::Color(0,green,green/4,14)));
+            // Both pages use a List. Follow the laid-out row, not the focus target.
+            auto *list=static_cast<List*>(m_contentElement);
+            auto *first=list?list->getItemAtIndex(0):nullptr;
+            int scroll=first?list->getY()-first->getY():0;
+            // Match libtesla's 50 px trailing margin on the ten-row home list.
+            int range=version && list ? 10*int(tsl::style::ListItemDefaultHeight)-int(list->getHeight())+50 : 0;
+            if(m_contentElement)m_contentElement->frame(r);
+            const auto background=R::a(0xe000).rgba;
+            r->transformLayer([background](u16 pixel){return ui45::faintMenu(pixel,background);});
+            ui45::portrait47(menu47,now-portraitStartMs,ui45::portraitOffset47(scroll,range), [&](int x,int y,int level){
+                auto ink=ui45::portraitInk(level);
+                r->setPixel(x,y,R::a(tsl::Color(ink.r,ink.g,ink.b,14)));
             });
         }else r->fillScreen(R::a(tsl::style::color::ColorFrameBackground));
         r->drawRect(447,0,1,720,R::a(0xf222));
-        if(mix<255)r->drawString("SD Boost",false,20,50,30,R::a(tsl::Color(15,15,15,15-mix/17)));
-        if(mix)crt45.render(now,[&](int x,int y,int red,int green,int blue){
-            int alpha=(mix*15+127)/255;
-            if(photo45 && green<9)alpha=alpha*green/9;
-            r->setPixelBlendSrc(x,y,R::a(tsl::Color(red,green,blue,alpha)));
+        crt45.render(now,[&](int x,int y,int red,int green,int blue){
+            r->setPixelBlendSrc(x,y,R::a(tsl::Color(red,green,blue,15)));
         });
-        r->drawString(m_subtitle.c_str(),false,20,70,15,R::a(photo45?tsl::style::color::ColorText:tsl::style::color::ColorDescription));
+        auto subtitleColor=R::a(photo45?tsl::style::color::ColorText:tsl::style::color::ColorDescription);
+        auto prefix=r->drawString(m_subtitle.c_str(),false,20,70,15,subtitleColor);
+        if(version){
+            int x=20+int(prefix.first);
+            auto account=r->drawString("@SABER-BLUE",false,x,70,15,subtitleColor);
+            clicks45.left=x-4;
+            clicks45.right=x+int(account.first)+4;
+        }
+        if(portrait)return;
         r->drawRect(15,647,418,1,R::a(tsl::style::color::ColorText));
         r->drawString(SD_TEXT("\uE0E1  返回     \uE0E0  确定","\uE0E1  Back     \uE0E0  OK"),false,30,693,23,R::a(tsl::style::color::ColorText));
-        if(m_contentElement)m_contentElement->frame(r);
+        if(!portrait && m_contentElement)m_contentElement->frame(r);
     }
 };
 class CountMenu final:public tsl::Gui{
@@ -104,8 +137,6 @@ class Screen final:public tsl::Gui,private Controller{
     ListItem *toggle,*protocol,*result,*window,*tap,*groups,*check,*samples,*target;
     void paint(){
         const bool active=online && s.mode==166 && s.checks==4 && s.width>=8;
-        if(online && !s.busy)fade45.set(s.mode==166,nowMs());
-        else if(!online)fade45.set(false,nowMs());
         bool busy=working();
         unsigned e=error();
         protocol->setValue(!online?"--":s.mode==104?"SDR104":s.mode==166?"DDR166":s.mode==200?"DDR200":SD_TEXT("未知", "Unknown"));
@@ -122,7 +153,7 @@ class Screen final:public tsl::Gui,private Controller{
                 result->setText(e==30?"E30":SD_TEXT("待机保护","Sleep guard"));
                 result->setValue(s.guard=='1'?SD_TEXT("检查内核和服务","Kernel / service"):
                     s.guard=='4'?SD_TEXT("STOP · 重启","STOP · Reboot"):
-                    !s.guard?SD_TEXT("检查 R44 / CFG","Check R44 / CFG"):
+                    !s.guard?SD_TEXT("检查 R45 / CFG","Check R45 / CFG"):
                     s.guard=='3'?SD_TEXT("自动恢复中","Restoring"):
                     SD_TEXT("等待就绪","Waiting"),true);
             }
@@ -165,13 +196,22 @@ class Screen final:public tsl::Gui,private Controller{
     }
 public:
     Element* createUI()override{
-        auto *frame=new BrandFrame("R44.10  /  DDR166  ·  @SABER-BLUE");
+        auto *frame=new BrandFrame("R45  /  DDR166  ·  ",true);
         auto *list=new List();
         auto row=[&](const char* label){auto* p=new MenuRow48(label,"--");list->addItem(p);return p;};
         toggle=row(SD_TEXT("切换协议", "Switch protocol"));
         toggle->setClickListener([this](u64 keys){
             if(!(keys&HidNpadButton_A))return false;
-            if(clicks45.tap(nowMs(),online && !working()?s.mode:0))photo45=!photo45;
+            clicks45.reset();
+            if(photo45){photo45=false;return true;}
+            if(!online || working())return true;
+            flip(s.mode);
+            const u64 start38=flushed42;
+            prime34([start38](){
+                const u64 spent=armTicksToNs(armGetSystemTick()-start38);
+                if(spent<2000000ULL)svcSleepThread(2000000ULL-spent);
+            });
+            paint();
             return true;
         });
         protocol=row(SD_TEXT("当前协议", "SD mode"));result=row(SD_TEXT("状态", "Status"));
@@ -186,7 +226,8 @@ public:
         showBoot(readBoot());
         boot->setClickListener([this,boot,showBoot,readBoot](u64 keys){
             if(!(keys&HidNpadButton_A))return false;
-            clicks45={};
+            clicks45.reset();
+            if(photo45){photo45=false;return true;}
             int old=readBoot();
             if(old<0){showBoot(-1);return true;}
             if(!old){
@@ -205,7 +246,8 @@ public:
         target=row(SD_TEXT("CMD19 采样数", "CMD19 samples"));
         target->setClickListener([this](u64 keys){
             if(!(keys&HidNpadButton_A))return false;
-            clicks45={};
+            clicks45.reset();
+            if(photo45){photo45=false;return true;}
             readStatus();
             if(online && !working()){
                 if(s.mode!=104)local=26;
@@ -219,24 +261,17 @@ public:
         frame->setContent(list);return frame;
     }
     void update()override{
-        if(clicks45.single(nowMs(),online && !working()?s.mode:0)){
-            flip(clicks45.mode);
-            const u64 start38=flushed42;
-            prime34([start38](){
-                const u64 spent=armTicksToNs(armGetSystemTick()-start38);
-                if(spent<2000000ULL)svcSleepThread(2000000ULL-spent);
-            });
-            paint();
-        }else if(nowMs()>=next){readStatus();paint();}
+        if(nowMs()>=next){readStatus();paint();}
     }
     bool handleInput(u64 down,u64,const HidTouchState&,HidAnalogStickState,HidAnalogStickState)override{
-        if(down & ~HidNpadButton_A)clicks45={};
+        if(down)clicks45.reset();
         return false;
     }
 };
 class App final:public tsl::Overlay{
 public:
-    void onHide()override{clicks45={};}
+    void onShow()override{crt45.open();}
+    void onHide()override{clicks45.reset();}
     void initServices()override{mounted=R_SUCCEEDED(fsOpenSdCardFileSystem(&sd));}
     void exitServices()override{if(mounted)fsFsClose(&sd);}
     std::unique_ptr<tsl::Gui> loadInitialGui()override{return initially<Screen>();}

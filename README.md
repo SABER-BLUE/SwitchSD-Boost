@@ -1,27 +1,54 @@
-# SwitchSD-Boost · R44.10 实验分支
+# SwitchSD-Boost
 
-> **待机可能崩溃或损坏数据。仅限已备份的备用卡。** 请勿与 R10 混装。
+为 Atmosphère 添加 DDR166 传输模式支持，可在 Ultrahand 面板中切换 SD 卡协议。与 SDR104 相比，DDR166 的理论顺序读写带宽提升约 **60%**。
 
-[中文安装包](R44/SwitchSD-Boost-R44-zh-CN.zip) · [English package](R44/SwitchSD-Boost-R44-en.zip) · [安装与回退](R44/README.md) · [校验值](R44/SHA256SUMS)
-
-当前 Switch 端源码和安装包在 [R44](R44/) 目录，包含 Ultrahand 1.1.25 和配套组件，无需电脑端程序。下方是旧版说明，仅供原 R10 用户参考。
-
----
-
-# R10 旧版
+**仅支持具备 DDR200 模式的 microSD 卡。**
 
 > [!WARNING]
-> **实验性驱动，可能导致黑屏、待机重启或数据损坏。** R10 尚未完成实机稳定性验证。请先备份整卡、存档和 emuMMC，只在备用卡上测试。
+> **本驱动处于实验阶段，可能导致黑屏、卡死、数据丢失或硬件损坏，并造成财产损失。使用风险由用户自行承担，项目创建者对使用本项目造成的财产损失概不负责。**
+>
+> 使用前务必备份整卡、游戏存档和 emuMMC。
+>
+> 目前仅在 `Atmosphère 1.12.2`、`Ultrahand 2.54`、`nx-ovlloader 2.0.3` 的组合下进行过实机测试。如遇系统或插件版本不兼容，请停止使用并等待适配。
+
+## 插件界面
+
+<p align="center">
+  <a href="docs/images/R45-DDR166.png"><img src="docs/images/R45-DDR166.png" width="268" alt="DDR166 开启状态，切换成功"></a>
+</p>
+
+## 测速截图
+
+SwitchSD Mark v1.2.1 测速结果
+
+**SDR104 模式**
+
+![SDR104 未加速](docs/images/mark-a.jpg)
+
+**DDR166 模式**
+
+![DDR166 已加速](docs/images/mark-b.jpg)
 
 ## 工作原理
 
-SwitchSD-Boost 让你在 Ultrahand 里切换 microSD 卡的传输模式。开机默认使用 SDR104。开启 DDR166 后，驱动会扫描合适的采样时机，读回数据并核对。通过检查后才启用 DDR166，实际提速取决于卡和主机。
+当 SD 卡总线空闲时，自定义驱动 `emummc.kipm` 通过 `CMD6` 请求 SD 卡进入 DDR 模式，并调整主机端 SDMMC1 控制器的时钟分频和传输时序，使两端的工作模式匹配。
+
+进入 DDR 模式后，驱动通过 `CMD19` 反复读取标准调谐数据，逐个校验不同的采样位置。连续通过校验的区间称为「有效采样窗口」。驱动从窗口中选取合适的采样点，以提高传输稳定性。
+
+最后，驱动综合检查 `CMD6` 返回的功能状态、`CMD13` 返回的卡状态和 SDMMC1 寄存器配置，并将切换后读回的数据与切换前的参考数据比对。检查完成后，插件面板会显示当前协议和切换结果。
 
 ## 使用教程
 
-适用于 Hekate 直接加载 Atmosphère 的 emuMMC，需安装 Ultrahand 和 ovlloader。通过 fusee 启动的环境不适用。
+推荐使用 `Atmosphère 1.12.2`、`Ultrahand 2.5.2–2.6.5` 和 `nx-ovlloader 2.0.2–2.1.0`。推荐范围内的版本组合尚未逐一验证。
 
-1. 在 [Releases](https://github.com/SABER-BLUE/SwitchSD-Boost/releases/latest) 下载[中文包](https://github.com/SABER-BLUE/SwitchSD-Boost/releases/download/v1.0.0/SwitchSD-Boost-R10-zh-CN.zip)或[英文包](https://github.com/SABER-BLUE/SwitchSD-Boost/releases/download/v1.0.0/SwitchSD-Boost-R10-en.zip)。
-2. **完全关机**后取卡，备份原有的 `bootloader/sys/emummc.kipm` 和 SwitchSD 文件。将压缩包里 `SD` 文件夹**内的全部内容**合并到卡根目录，包括三个 `S166` 文件。
-3. 启动 emuMMC，打开 **Ultrahand → Overlays → SwitchSD DDR166**。在「使用 DDR166」上按 **A**，等待「当前协议」显示 DDR166。再次按 **A** 可切回 SDR104。
-4. 切换时不要待机、拔卡或进行大文件读写。出现[错误码](docs/R10.md)请停止测试。要恢复原版，请完全关机，恢复备份文件，移除本次新增的插件和三个 `S166` 文件。
+1. **下载安装包。** 前往 [Releases](https://github.com/SABER-BLUE/SwitchSD-Boost/releases/latest)，选择对应语言的完整安装包。首次安装请勿使用仅含插件的 Overlay 更新包。
+2. **完全关机后取卡。** 备份整卡、游戏存档和 emuMMC，尤其要保留原有的 `bootloader/sys/emummc.kipm` 和 `bootloader/hekate_ipl.ini`。将压缩包内 `SD/` 文件夹中的**全部内容**合并到 SD 卡根目录。
+3. **检查 Hekate 启动配置。** 本版本适用于通过 Hekate 直接引导 Atmosphère 的 emuMMC。首次安装时，在 `bootloader/hekate_ipl.ini` 中找到包含 `pkg3=atmosphere/package3` 和 `emummcforce=1` 的目标启动项，加入以下一行。如果已有其他 `kernel=` 设置，或使用 payload 链式启动、fusee 启动，请勿直接覆盖配置。
+
+   ```ini
+   kernel=bootloader/sleeptrace/mesosphere.bin
+   ```
+
+4. **切换协议。** 通过 Hekate 启动 emuMMC，打开 **Ultrahand → Overlays → SD Boost**。待「待机保护」显示 `READY` 后，选择「切换协议」。当「当前协议」显示 **DDR166** 时，表示切换成功。再次选择「切换协议」即可恢复默认的 **SDR104**。
+5. **注意切换期间的操作。** 请勿待机、拔卡或进行大文件读写。如出现错误，请停止测试并查阅[错误码与排查指南](R44/ERROR_CODES.zh-CN.md)。
+6. **恢复原版。** 完全关机后取卡，移除本次安装新增的文件，并用备份恢复原启动配置和所有被覆盖的文件。

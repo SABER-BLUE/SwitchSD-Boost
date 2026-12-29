@@ -2,78 +2,73 @@
 #pragma once
 #include <cstdint>
 namespace ui45 {
-struct Clicks {
+// RGBA4444: retain one intensity step and the background opacity.
+constexpr uint16_t faintMenu(uint16_t pixel,uint16_t background){
+    return (background&0xf000u)|((pixel&0x0888u)>>3);
+}
+constexpr bool portraitExpired(uint64_t start,uint64_t now){
+    return now-start>=5000;
+}
+struct AccountTaps {
+    int left=0,right=0;
+    void reset(){count=0;last=0;pressed=false;}
     unsigned count=0;
     uint64_t last=0;
-    unsigned mode=0;
-    bool tap(uint64_t now,unsigned current){
+    bool pressed=false;
+    bool hit(int x,int y)const{return x>=left && x<right && y>=51 && y<82;}
+    void press(int x,int y){
+        pressed=hit(x,y);
+        if(!pressed)count=0;
+    }
+    bool release(int x,int y,uint64_t now){
+        if(!pressed || !hit(x,y)){reset();return false;}
+        pressed=false;
         if(now-last>350)count=0;
-        if(!count)mode=current;
         last=now;
-        return ++count==10;
-    }
-    bool single(uint64_t now,unsigned current){
-        if(!count || now-last<=350)return false;
-        bool ok=count==1 && now-last<=600 && mode==current && current;
+        if(++count<5)return false;
         count=0;
-        return ok;
+        return true;
     }
 };
-struct Fade {
-    int from=0,target=0;
-    uint64_t start=0;
-    int value(uint64_t now)const{
-        auto elapsed=now-start;
-        return elapsed>=80?target:from+(target-from)*int(elapsed)/80;
-    }
-    void set(bool active,uint64_t now){
-        int next=active?255:0;
-        if(next!=target){from=value(now);target=next;start=now;}
-    }
-};
-constexpr int W=336,H=56;
+#include "ice.inc"
+constexpr int W=392,H=58;
+struct Ink { int r,g,b; };
+constexpr Ink portraitInk(int level){
+    if(level>10)return {2+(level-10)*2,6+(level-10)*8/5,level<13?level+2:15};
+    return {level/5,(level*3+2)/5,level+((level<13)?2:15-level)};
+}
 struct CRT {
-    uint8_t light[H][W]{};
-    void dot(int x,int y,int brightness){
-        if(x>=0&&x<W&&y>=0&&y<H&&brightness>light[y][x])light[y][x]=uint8_t(brightness);
+    uint64_t started=0;
+    bool fresh=true;
+    void open(){fresh=true;}
+    static int ease(int t,int span){
+        if(t<=0)return 0;
+        if(t>=span)return 256;
+        int k=t*256/span;
+        return k*k*(768-2*k)/65536;
     }
-    template<class Draw>
-    void render(uint64_t ms,Draw pixel){
-        for(auto &row:light)for(auto &v:row)v=0;
-        const unsigned t=(ms%4000)/40;
-        constexpr unsigned digits[]={0x7b6f,0x2497,0x410,0x80};
-        for(int i=0;i<53;i++){
-            unsigned seed=unsigned(i+1)*2654435761u;
-            if((seed>>19)%7==0)continue;
-            int x=9+6*i;
-            int head=(seed%84+t*84*(1+(seed>>12)%3)/100)%84;
-            for(int j=0;j<6;j++){
-                int y=(head+84-j*7)%84;
-                unsigned bits=digits[(seed>>(j*3))&3];
-                int level=(155-j*24)*(x>219?330-x:111)/111;
-                for(int k=0;k<15;k++)if(bits&(1u<<k)){
-                    int py=y-k/3;
-                    if(py>1&&py<54)dot(x+k%3,py,level*(py<9?py:9)/9);
+    template<class Draw> void render(uint64_t now,Draw pixel){
+        if(fresh){started=now;fresh=false;}
+        const int t=now-started>=500?500:int(now-started);
+        const int scale=ease(t-115,270)+12*(ease(t-300,85)-ease(t-385,115))/256;
+        const int radius=6+169*ease(t,115)/256;
+        const int beam=256-ease(t-160,160);
+        for(int y=0;y<H;y++){
+            int dy=y-32;
+            int row=scale?32+(dy*256+(dy<0?-scale/2:scale/2))/scale:-1;
+            int strength=beam*12/(12+dy*dy*5);
+            if((row<0||row>=H)&&strength<16)continue;
+            for(int x=0;x<W;x++){
+                int v=(row>=0&&row<H)?icePalette[iceIndex[row][x]]:0;
+                int r=v>>8,g=(v>>4)&15,b=v&15;
+                if(strength && x>=186-radius && x<=186+radius){
+                    int l=strength*15/256;
+                    if(l>b)b=l;
+                    if(l>g)g=l;
+                    if(l*3/4>r)r=l*3/4;
                 }
+                if(b)pixel(x,y,r,g,b);
             }
-        }
-        constexpr int glyphs[7][7]={{15,16,16,14,1,1,30},{30,17,17,17,17,17,30},
-            {30,17,17,30,17,17,30},{0,0,14,17,17,17,14},{0,0,14,17,17,17,14},
-            {0,0,15,16,14,1,30},{8,8,30,8,8,9,6}};
-        int beam=int(t%50)*72/50-8;
-        for(int n=0;n<7;n++)for(int j=0;j<28;j++)for(int i=0;i<20;i++){
-            if(!(glyphs[n][j/4]&(16>>(i/4))))continue;
-            int x=20+n*24+(n>=2?12:0)+i,y=22+j;
-            int pulse=int((x+t*3)%50)-25;
-            int level=223-(pulse<0?-pulse:pulse)-(y%2)*47-(i%4==3)*38;
-            if(y>=beam && y<beam+4)level+=32;
-            dot(x,y,level);
-        }
-        for(int y=2;y<H-2;y++)for(int x=2;x<W-2;x++){
-            int v=light[y][x],a=light[y][x-1]+light[y][x+1]+light[y-1][x]+light[y+1][x];
-            int b=light[y][x-2]+light[y][x+2]+light[y-2][x]+light[y+2][x];
-            int g=(v+a/6+b/16)/17;
-            if(g)pixel(x,y,v*v/11000,g>15?15:g,v*v/9500);
         }
     }
 };

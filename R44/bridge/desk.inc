@@ -2,8 +2,6 @@
 #include "desk.h"
 // The port thread remains independent of USB, FS, and power requests.
 static Desk desk={.magic=DESK_MAGIC,.worker_rc=0xd001};
-static uint64_t dispatch_until;
-static uint32_t sent_id,job_boot,job_hi;
 static unsigned char block[65536] __attribute__((aligned(4096)));
 static char status_path[4096]="/S166.INI",req_path[4096]="/S166.REQ";
 static char image_path[4096]="/bootloader/sleeptrace/mesosphere.bin";
@@ -18,7 +16,7 @@ static char boot_path44[0x301]=BOOT44_PATH;
 static bool auto_running44,auto_cancel44;
 static int auto_valid44(int check_mode);
 static bool pm_busy(void);
-static unsigned job_generation, power_generation;
+
 #endif
 static int still_valid(Desk *d,int check_mode){
     mutexLock(&lock);
@@ -29,15 +27,8 @@ static int still_valid(Desk *d,int check_mode){
         return valid;
     }
 #endif
-    int ok=
-#ifdef PM20
-        !pm_busy() && job_generation==power_generation &&
-#endif
-        desk.id==d->id && d->link==links && usb_phase==2 &&
-        hist.boot==job_boot && hist.hi==job_hi && !hist.fault.seq && !hist.raw_irq &&
-        (!check_mode || (ms()<dispatch_until && healthy_locked(d->from)));
     mutexUnlock(&lock);
-    return ok;
+    return 0;
 }
 static Result file_io(FsFileSystem *sd,char *path,int write,unsigned length,unsigned offset){
     FsFile file;
@@ -158,13 +149,6 @@ static Result disk_action(FsFileSystem *sd,Desk *d){
     if((rc=sample_panel(sd,d)))return rc;
     if(!valid_panel(&d->panel,d->from)||id!=d->panel.v[1]||!still_valid(d,1))return 0xd019;
     if(d->op==RAISE && block[503]!='2')return 0xe212;
-#ifdef CPU23
-    cpu_follow=false;
-    if(d->op==RAISE && d->reserved[0]==CPU_TAG23){
-        if(!cpu_begin())return 0xd023;
-        if(!still_valid(d,1))return 0xd002;
-    }
-#endif
 #ifdef PM20
     if(d==&auto44 && (d->panel.v[13] || memcmp(block+504,"N26:",4) || !still_valid(d,1)))return 0xd002;
 #endif
@@ -198,19 +182,8 @@ static Result action(Desk *d){
         d->psm_rc=psmGetBatteryChargePercentage(&d->battery);
         psmExit();
     }
-    if(d->op==SHORT_POWER||d->op==RAISE){
-        if(d->psm_rc || d->battery<25 || d->battery>100)return 0xd020;
-    }
-    if(d->op==SHORT_POWER){
-        d->stage=8;
-        Result rc=spsmInitialize();
-        if(rc)return rc;
-        // HOS 17+. Short press only. Never call shutdown or enter sleep directly.
-        d->stage=9;
-        rc=still_valid(d,1)?serviceDispatch(spsmGetServiceSession(),12):0xd002;
-        spsmExit();
-        return rc;
-    }
+    if(d!=&auto44 || d->op!=RAISE)return 0xd017;
+    if(d->psm_rc || d->battery<25 || d->battery>100)return 0xd020;
     d->stage=2;
     Result rc=fsInitialize();
     if(rc)return rc;
@@ -234,77 +207,8 @@ static void desk_worker(void *arg){
 #ifdef PM20
         if(pm_work() || boot_work44()){mutexUnlock(&lock);continue;}
 #endif
-        if(desk.state!=ACKED || sent_id!=desk.id){
-#if defined(PM20) && defined(__SWITCH__)
-            // A signal before this wait is covered by the predicates above.
-            // Keep the original 20 ms idle fallback. Poll stale wake data
-            // more closely only while waiting for the first fresh heartbeat.
-            Result wait_rc=condvarWaitTimeout(&work_signal,&lock,pm.queued?2000000ULL:20000000ULL);
-            mutexUnlock(&lock);
-            if(wait_rc && wait_rc!=KERNELRESULT(TimedOut))svcSleepThread(20000000);
-#else
-            mutexUnlock(&lock);svcSleepThread(20000000);
-#endif
-            continue;
-        }
-        desk.state=RUNNING;Desk d=desk;
+        Result rc=condvarWaitTimeout(&work_signal,&lock,pm.queued?2000000ULL:20000000ULL);
         mutexUnlock(&lock);
-        d.rc=still_valid(&d,1)?action(&d):0xd002;
-#ifdef CPU23
-        if(d.op==RAISE && d.reserved[0]==CPU_TAG23){
-            bool restored=cpu_end();
-            cpu_follow=restored && !d.rc && d.checked;
-            if(!restored && !d.rc)d.rc=0xd024;
-        }
-#endif
-        d.state=DONE;
-        mutexLock(&lock);
-#ifdef PM20
-        if(!d.rc && (pm_busy() || job_generation!=power_generation) && (d.op==PANEL || d.op==READ64))d.rc=0xd002;
-#endif
-        desk=d;mutexUnlock(&lock);
+        if(rc && rc!=KERNELRESULT(TimedOut))svcSleepThread(20000000);
     }
-}
-static void desk_packet(Frame *f,const Poll *p){
-    if(p->pad[2]!=DESK_MAGIC || f->version!=3)return;
-    uint32_t id=p->pad[4],op=p->pad[5];
-    uint32_t next=desk.id+1;if(!next)next=1;
-    uint32_t krc;memcpy(&krc,(uint8_t*)f+offsetof(Frame,rows)+54*sizeof(Row)+4,4);
-    if(
-#ifdef PM20
-       !auto_running44 && pm_allowed(op,hist.mode) &&
-#endif
-       id==next && desk.state!=RUNNING && desk.state!=ACKED && !desk.worker_rc &&
-       p->pad[3]==links && p->pad[7]==session_id && p->pad[6]==hist.mode &&
-       p->boot==hist.boot && p->hi==hist.hi && !krc &&
-       healthy_locked(hist.mode) && mode_allowed(op,hist.mode)){
-        desk=(Desk){.magic=DESK_MAGIC,.id=id,.op=op,.state=ACKED,.from=hist.mode,.link=links};
-#ifdef PM20
-        job_generation=power_generation;
-#ifdef CPU23
-        if(op==RAISE && p->pad[8]==CPU_TAG23 && p->pad[9]==CPU_TAG23)desk.reserved[0]=CPU_TAG23;
-#endif
-#endif
-        job_boot=hist.boot;job_hi=hist.hi;sent_id=0;dispatch_until=ms()+2000;
-    }
-    Desk copy=desk;copy.link=links;
-#ifdef PM20
-    pm_wire(&copy);
-#ifdef CPU23
-    if(p->pad[9]==CPU_TAG23)
-        memcpy((uint8_t*)f+932*4,&cpu_report,sizeof(cpu_report));
-#endif
-    if(p->pad[9]==0x33325043u)
-    {
-        memcpy((uint8_t*)f+908*4,&pm.probe,sizeof(pm.probe));
-        memcpy((uint8_t*)f+924*4,pm.detail33,sizeof(pm.detail33));
-    }
-    // SleepWire words 5..7 are reserved; neither the row offset nor the
-    // frame size changes. Both records are copied under the same lock.
-    memcpy((uint8_t*)f+offsetof(Frame,rows)+54*sizeof(Row)+5*4,pm.timing,sizeof(pm.timing));
-#endif
-    memcpy((uint8_t*)f+940*4,&copy,sizeof(copy));
-}
-static void desk_down(void){
-    if(desk.state==ACKED){desk.state=DONE;desk.rc=0xd003;}
 }

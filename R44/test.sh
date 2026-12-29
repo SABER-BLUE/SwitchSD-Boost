@@ -3,6 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p build
 export UBSAN_OPTIONS=halt_on_error=1
+cc -std=c11 -O2 -fsanitize=undefined tests/lite.c -o build/lite
+build/lite
 g++ -std=c++20 -Wall -Wextra -Werror -fsanitize=undefined tests/overlay26.cpp -o build/overlay26
 build/overlay26
 cc -std=c11 -O2 -fsanitize=undefined -I. -Iemummc/source/emuMMC check.c -o build/driver-ui26

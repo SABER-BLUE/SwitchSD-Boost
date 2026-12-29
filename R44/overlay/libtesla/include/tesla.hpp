@@ -737,6 +737,14 @@ namespace tsl {
             inline void fillScreen(Color color) {
                 std::fill_n(static_cast<Color*>(this->getCurrentFramebuffer()), this->getFramebufferSize() / sizeof(Color), color);
             }
+            // Apply a color transform in place, in native framebuffer order.
+            template<class Transform> void transformLayer(Transform transform) {
+                auto *pixels = static_cast<Color*>(this->getCurrentFramebuffer());
+                const auto count = this->getFramebufferSize() / sizeof(Color);
+                for (size_t i = 0; i < count; ++i)
+                    pixels[i].rgba = transform(pixels[i].rgba);
+            }
+
 
             /**
              * @brief Clears the layer (With transparency)
