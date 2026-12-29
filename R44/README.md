@@ -1,12 +1,16 @@
-# SD Boost · R44.4 / Ultrahand 1.1.19 · SABER-BLUE
+# SD Boost · R44.5 / Ultrahand 1.1.20 · SABER-BLUE
 
 **风险：可能黑屏、待机重启或损坏数据。仅在已备份的备用卡和 emuMMC 上测试。未通过实机稳定性验收。**
 
 开机默认 SDR104。面板可手动开启 DDR166，配套系统模块负责待机前降档和唤醒后尝试恢复。无需连接电脑或安装 BoostGuard。模块保留原版 USB 诊断接口，请仅连接可信设备。
 
+## 菜单操作
+
+单击「切换协议」后等 350 ms 确认单击。连续点击 10 次（每次间隔不超过 350 ms）可切换半透明插画背景，期间不发切换协议命令。再次十击恢复默认。偏好只在插件进程内保存。2 至 9 击不执行操作。确认 DDR166 后标题变为绿色 CRT 动画，回到 SDR104 恢复普通标题。过渡时间设为 80 ms，不含手势判定和实际训练时间。
+
 ## 安装和使用
 
-已安装 R44.1 至 R44.3 时，只需退出插件并替换 `switch/.overlays/SwitchSD166.ovl`。无需覆盖已有开机偏好。头像已内置，来自 [SABER-BLUE](https://github.com/SABER-BLUE)。
+已安装 R44.1 至 R44.4 时，只需退出插件并替换 `switch/.overlays/SwitchSD166.ovl`。无需覆盖已有开机偏好。
 
 选择「切换协议」可在 SDR104 和 DDR166 之间切换。「当前协议」显示实测模式。「待机保护」显示 READY 后即可尝试升档。
 
@@ -22,12 +26,14 @@
 
 ## English
 
+Tap Switch protocol once and wait 350 ms. Ten consecutive taps within 350 ms of each other toggle the local illustration without requesting a protocol change. Repeat to revert. The preference lasts only for this overlay process. The 80 ms title transition follows the observed mode and excludes gesture recognition and training time.
+
 Experimental. Crashes and data loss are possible. Back up the card, saves and emuMMC first. Use a spare card only. No PC app is needed. The module retains USB diagnostics. Connect only to trusted devices.
 
 Power off and merge the contents of SD into the card root. Use the existing Hekate emuMMC entry with pkg3=atmosphere/package3 and emummcforce=1. Add `kernel=bootloader/sleeptrace/mesosphere.bin` once. Do not overwrite another kernel or use a chainloader. Cold boot and wait for READY in Ultrahand. No initial sleep cycle is required. Readiness does not prove suspend/resume stability. DDR166 at boot is off by default. When enabled, one attempt is made about five seconds after readiness on the next boot. Sleep, prior switching, low battery (<25%) or failed checks can skip it. Verify SD mode. To disable offline, power off and restore SD/S166.BOT from this package. Keep 1536 samples. Avoid sleep or heavy I/O during transitions. Stop on errors. To revert, power off, restore backups including the boot configuration and remove newly added files.
 
 ## Source and checks
 
-Based on SABER-BLUE/SwitchSD-Boost R44. R44.4 changes only the overlay from R44.1. The kernel and emuMMC driver are unchanged.
+Based on SABER-BLUE/SwitchSD-Boost R44. R44.5 changes only the overlay from R44.1. The kernel and emuMMC driver are unchanged.
 
 Run bash test.sh on Linux with GCC/G++ and UBSan. Build with bash build.sh (set TC and ELF2KIP), bash bridge/build.sh and bash overlay/offline.sh (devkitA64, libnx and switch-tools on PATH, DEVKITPRO set). Use bash kernel/build-kernel.sh with the Atmosphère build dependencies for the bundled source snapshot and SleepTrace patch. Copy rebuilt files into their matching prebuilt paths before running python3 package.py. The English overlay replaces the Chinese overlay at the same path.

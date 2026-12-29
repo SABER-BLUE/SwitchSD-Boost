@@ -77,8 +77,9 @@ struct Controller {
         readStatus();
         if(online && (s.target!=count || s.mode!=104 || s.busy))local=28;
     }
-    void flip(){
+    void flip(unsigned expectedMode=0){
         readStatus();
+        if(expectedMode && s.mode!=expectedMode)return;
         if(!online || waitId || s.busy)return;
         if(s.mode!=166 && s.mode!=104){local=s.err?s.err:13;return;}
         if(s.mode==104 && (!s.target || (local==28 || local==27))){local=27;return;}

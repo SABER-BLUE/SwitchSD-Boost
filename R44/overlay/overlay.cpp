@@ -25,17 +25,36 @@ static bool file166(const char* path,char* data,bool write){
     fsFileClose(&f);return ok;
 }
 #include "controller.hpp"
-#include "avatar44.hpp"
-#include "spin44.hpp"
+#include "crt45.hpp"
+extern "C" const u16 menu45[224*360];
+asm(".pushsection .rodata\n.balign 8\n.global menu45\nmenu45:\n.incbin \"menu44.rgb\"\n.popsection");
+static bool photo45;
+static ui45::Clicks clicks45;
+static ui45::Fade fade45;
+static ui45::CRT crt45;
 class BrandFrame final : public OverlayFrame {
 public:
     explicit BrandFrame(const char* subtitle):OverlayFrame("SD Boost",subtitle){}
     void draw(tsl::gfx::Renderer *r) override {
-        OverlayFrame::draw(r);
-        const int left=tsl::cfg::FramebufferWidth-88;
-        spin44(avatar44,nowMs(),[&](int x,int y,u16 pixel){
-            r->setPixel(left+x,16+y,tsl::gfx::Renderer::a(tsl::Color(pixel)));
+        using R=tsl::gfx::Renderer;
+        auto now=nowMs();
+        int mix=fade45.value(now);
+        if(!photo45 && !mix){OverlayFrame::draw(r);return;}
+        if(photo45 && tsl::cfg::FramebufferWidth==448 && tsl::cfg::FramebufferHeight==720){
+            for(int y=0;y<720;y++)for(int x=0;x<448;x++)
+                r->setPixel(x,y,R::a(ui45::dim(menu45[(y/2)*224+x/2],x,y)));
+        }else r->fillScreen(R::a(tsl::style::color::ColorFrameBackground));
+        r->drawRect(447,0,1,720,R::a(0xf222));
+        if(mix<255)r->drawString("SD Boost",false,20,50,30,R::a(tsl::Color(15,15,15,15-mix/17)));
+        if(mix)crt45.render(now,[&](int x,int y,int red,int green,int blue){
+            int alpha=(mix*15+127)/255;
+            if(photo45 && green<9)alpha=alpha*green/9;
+            r->setPixelBlendSrc(x,y,R::a(tsl::Color(red,green,blue,alpha)));
         });
+        r->drawString(m_subtitle.c_str(),false,20,70,15,R::a(photo45?tsl::style::color::ColorText:tsl::style::color::ColorDescription));
+        r->drawRect(15,647,418,1,R::a(tsl::style::color::ColorText));
+        r->drawString(SD_TEXT("\uE0E1  返回     \uE0E0  确定","\uE0E1  Back     \uE0E0  OK"),false,30,693,23,R::a(tsl::style::color::ColorText));
+        if(m_contentElement)m_contentElement->frame(r);
     }
 };
 class CountMenu final:public tsl::Gui{
@@ -69,6 +88,8 @@ class Screen final:public tsl::Gui,private Controller{
     ListItem *toggle,*protocol,*result,*window,*tap,*groups,*check,*samples,*target;
     void paint(){
         const bool active=online && s.mode==166 && s.checks==4 && s.width>=8;
+        if(online && !s.busy)fade45.set(s.mode==166,nowMs());
+        else if(!online)fade45.set(false,nowMs());
         bool busy=working();
         unsigned e=error();
         protocol->setValue(!online?"--":s.mode==104?"SDR104":s.mode==166?"DDR166":s.mode==200?"DDR200":SD_TEXT("未知", "Unknown"));
@@ -128,16 +149,15 @@ class Screen final:public tsl::Gui,private Controller{
     }
 public:
     Element* createUI()override{
-        auto *frame=new BrandFrame("R44.4  /  DDR166  ·  @SABER-BLUE");
+        auto *frame=new BrandFrame("R44.5  /  DDR166  ·  @SABER-BLUE");
         auto *list=new List();
         auto row=[&](const char* label){auto* p=new ListItem(label,"--");list->addItem(p);return p;};
         toggle=row(SD_TEXT("切换协议", "Switch protocol"));
-        toggle->setClickListener([this](u64 keys){if(keys&HidNpadButton_A){if(!waitId){flip();
-            const u64 start38=flushed42;
-            prime34([start38](){
-                const u64 spent=armTicksToNs(armGetSystemTick()-start38);
-                if(spent<2000000ULL)svcSleepThread(2000000ULL-spent);
-            });}paint();return true;}return false;});
+        toggle->setClickListener([this](u64 keys){
+            if(!(keys&HidNpadButton_A))return false;
+            if(clicks45.tap(nowMs(),online && !working()?s.mode:0))photo45=!photo45;
+            return true;
+        });
         protocol=row(SD_TEXT("当前协议", "SD mode"));result=row(SD_TEXT("状态", "Status"));
         auto *boot=row(SD_TEXT("开机自动 DDR166","DDR166 at boot"));
         auto showBoot=[boot](int value){
@@ -150,6 +170,7 @@ public:
         showBoot(readBoot());
         boot->setClickListener([this,boot,showBoot,readBoot](u64 keys){
             if(!(keys&HidNpadButton_A))return false;
+            clicks45={};
             int old=readBoot();
             if(old<0){showBoot(-1);return true;}
             if(!old){
@@ -168,6 +189,7 @@ public:
         target=row(SD_TEXT("CMD19 采样数", "CMD19 samples"));
         target->setClickListener([this](u64 keys){
             if(!(keys&HidNpadButton_A))return false;
+            clicks45={};
             readStatus();
             if(online && !working()){
                 if(s.mode!=104)local=26;
@@ -180,10 +202,25 @@ public:
         groups=row(SD_TEXT("各组窗口", "Window widths"));window=row(SD_TEXT("有效窗口", "Valid window"));tap=row("Tap / Trim");
         frame->setContent(list);return frame;
     }
-    void update()override{if(nowMs()>=next){readStatus();paint();}}
+    void update()override{
+        if(clicks45.single(nowMs(),online && !working()?s.mode:0)){
+            flip(clicks45.mode);
+            const u64 start38=flushed42;
+            prime34([start38](){
+                const u64 spent=armTicksToNs(armGetSystemTick()-start38);
+                if(spent<2000000ULL)svcSleepThread(2000000ULL-spent);
+            });
+            paint();
+        }else if(nowMs()>=next){readStatus();paint();}
+    }
+    bool handleInput(u64 down,u64,const HidTouchState&,HidAnalogStickState,HidAnalogStickState)override{
+        if(down & ~HidNpadButton_A)clicks45={};
+        return false;
+    }
 };
 class App final:public tsl::Overlay{
 public:
+    void onHide()override{clicks45={};}
     void initServices()override{mounted=R_SUCCEEDED(fsOpenSdCardFileSystem(&sd));}
     void exitServices()override{if(mounted)fsFsClose(&sd);}
     std::unique_ptr<tsl::Gui> loadInitialGui()override{return initially<Screen>();}

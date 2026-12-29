@@ -2,3 +2,5 @@ prebuilt/** binary
 *.zip binary
 *.gz binary
 overlay/libtesla/** -text
+
+overlay/menu44.rgb binary
