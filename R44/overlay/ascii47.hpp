@@ -28,8 +28,10 @@ void ascii47(const char* text,uint64_t ms,Dot dot){
         for(int col=0;col<112;col++){
             auto &g=alphabet47[index47.map[uint8_t(text[row*113+col])]];
             if(!g.green)continue;
-            int level=g.green+glow+1;
-            if((col<36 || col>=76) && row>=20 && row<108 && (6*row+2-125)%70>=17 && (6*row+2-125)%70<=50)level=level*2/3;
+            // Smooth falloff across the text columns, without hard-edged row masks.
+            int centre=col<56?col:111-col;
+            int level=g.green+glow+(centre>=34?1:0);
+            if(centre<22 && level>4)--level;
             for(int dy=0;dy<5;dy++){
                 int intensity=level-(dy&1);
                 int bits=g.rows[dy];

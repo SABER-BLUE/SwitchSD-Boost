@@ -17,8 +17,12 @@ int main(){
                 peak=std::max(ink,peak);sum+=ink;
             }
             int shade=(sum+2*peak)/8;
-            shade=shade<13?0:std::max(0,313-shade);
-            std::putchar(ramp[std::clamp((shade+14)/25,0,13)]);
+            // Keep fine stipple in negative space and lift shadows instead of
+            // clipping both extremes to the same empty cell.
+            int noise=(x*37+y*53+x*y*7)%23;
+            shade=shade<32 ? 26+shade*8 : std::max(36,303-shade*3/4);
+            shade+=noise-11;
+            std::putchar(ramp[std::clamp((shade+14)/25,1,13)]);
         }
         std::putchar(10);
     }

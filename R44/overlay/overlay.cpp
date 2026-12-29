@@ -33,6 +33,19 @@ static bool photo45;
 static ui45::Clicks clicks45;
 static ui45::Fade fade45;
 static ui45::CRT crt45;
+class MenuRow48 final : public ListItem {
+public:
+    using ListItem::ListItem;
+    void drawFocusBackground(tsl::gfx::Renderer *r) override {
+        if(!photo45){ListItem::drawFocusBackground(r);return;}
+        // Keep the standard focus outline, without hiding the portrait.
+        if(m_clickAnimationProgress){
+            r->drawRect(getX(),getY(),getWidth(),getHeight(),
+                        tsl::gfx::Renderer::a(tsl::Color(0,12,9,2)));
+            --m_clickAnimationProgress;
+        }
+    }
+};
 class BrandFrame final : public OverlayFrame {
 public:
     explicit BrandFrame(const char* subtitle):OverlayFrame("SD Boost",subtitle){}
@@ -42,7 +55,7 @@ public:
         int mix=fade45.value(now);
         if(!photo45 && !mix){OverlayFrame::draw(r);return;}
         if(photo45 && tsl::cfg::FramebufferWidth==448 && tsl::cfg::FramebufferHeight==720){
-            r->fillScreen(R::a(0xe000));
+            r->fillScreen(R::a(0xe010));
             ui45::ascii47(menu47,now, [&](int x,int y,int green){
                 r->setPixel(x,y,R::a(tsl::Color(0,green,green/4,14)));
             });
@@ -76,7 +89,7 @@ public:
         auto *list=new List();
         for(unsigned n=1536;n;n-=256){
             std::string label=std::to_string(n)+SD_TEXT(" 次  ·  ","   /   ")+std::to_string(n/128)+SD_TEXT(" 轮"," passes");
-            auto *item=new ListItem(label,n==owner->s.target?SD_TEXT("当前","Selected"):n==1536?SD_TEXT("默认","Default"):"");
+            auto *item=new MenuRow48(label,n==owner->s.target?SD_TEXT("当前","Selected"):n==1536?SD_TEXT("默认","Default"):"");
             item->setClickListener([this,n](u64 keys){
                 if(!(keys&HidNpadButton_A))return false;
                 pending=n; // Do not destroy a list during its touch callback.
@@ -152,9 +165,9 @@ class Screen final:public tsl::Gui,private Controller{
     }
 public:
     Element* createUI()override{
-        auto *frame=new BrandFrame("R44.7  /  DDR166  ·  @SABER-BLUE");
+        auto *frame=new BrandFrame("R44.8  /  DDR166  ·  @SABER-BLUE");
         auto *list=new List();
-        auto row=[&](const char* label){auto* p=new ListItem(label,"--");list->addItem(p);return p;};
+        auto row=[&](const char* label){auto* p=new MenuRow48(label,"--");list->addItem(p);return p;};
         toggle=row(SD_TEXT("切换协议", "Switch protocol"));
         toggle->setClickListener([this](u64 keys){
             if(!(keys&HidNpadButton_A))return false;

@@ -11,7 +11,7 @@ int main(int argc,char**){
     for(unsigned i=0;i<sizeof text;i++){
         auto ch=static_cast<unsigned char>(text[i]);
         if(i%113==112)assert(ch==10);
-        else assert(ch>=32 && ch<=126 && ui45::alphabet47[ui45::index47.map[ch]].ascii==ch);
+        else assert(ch>32 && ch<=126 && ui45::alphabet47[ui45::index47.map[ch]].ascii==ch);
     }
     unsigned count=0;
     for(int t=0;t<=4800;t+=40){
