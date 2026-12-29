@@ -26,17 +26,16 @@ static bool file166(const char* path,char* data,bool write){
 }
 #include "controller.hpp"
 #include "avatar44.hpp"
+#include "spin44.hpp"
 class BrandFrame final : public OverlayFrame {
 public:
     explicit BrandFrame(const char* subtitle):OverlayFrame("SD Boost",subtitle){}
     void draw(tsl::gfx::Renderer *r) override {
         OverlayFrame::draw(r);
         const int left=tsl::cfg::FramebufferWidth-88;
-        for(int y=0;y<64;y++)for(int x=0;x<64;x++){
-            const int dx=x*2-63,dy=y*2-63;
-            if(dx*dx+dy*dy<=64*64)
-                r->setPixel(left+x,16+y,tsl::gfx::Renderer::a(tsl::Color(avatar44[y*64+x])));
-        }
+        spin44(avatar44,nowMs(),[&](int x,int y,u16 pixel){
+            r->setPixel(left+x,16+y,tsl::gfx::Renderer::a(tsl::Color(pixel)));
+        });
     }
 };
 class CountMenu final:public tsl::Gui{
@@ -72,14 +71,6 @@ class Screen final:public tsl::Gui,private Controller{
         const bool active=online && s.mode==166 && s.checks==4 && s.width>=8;
         bool busy=working();
         unsigned e=error();
-        std::string label32=SD_TEXT("当前协议","SD mode");
-        if(online && s.fast32){
-            if(s.fast32=='Y')label32+=SD_TEXT(" · 快降已启用"," · Fast enabled");
-            else if(s.fast32=='N')label32+=SD_TEXT(" · 无快降标记"," · No marker");
-            else if(s.fast32=='X')label32+=SD_TEXT(" · 快降已锁"," · Fast locked");
-            else {label32+=SD_TEXT(" · 检查 F"," · Check F");label32+=s.fast32;}
-        }
-        protocol->setText(label32);
         protocol->setValue(!online?"--":s.mode==104?"SDR104":s.mode==166?"DDR166":s.mode==200?"DDR200":SD_TEXT("未知", "Unknown"));
         toggle->setValue(!online?"--":busy?SD_TEXT("切换中", "Switching"):s.mode==166?SD_TEXT("开启", "On"):s.mode==104?SD_TEXT("关闭", "Off"):"--");
         target->setValue(!online?"--":!s.target?SD_TEXT("检查 CFG","Check CFG"):
@@ -88,7 +79,7 @@ class Screen final:public tsl::Gui,private Controller{
         if(online && !busy && s.mode==104 && (!e || e==30)){
             if(s.guard=='2' && !e){
                 result->setText(SD_TEXT("待机保护","Sleep guard"));
-                result->setValue("R44.3 READY",false);
+                result->setValue("READY",false);
             }else{
                 toggle->setValue(SD_TEXT("已锁","Locked"),true);
                 result->setText(e==30?"E30":SD_TEXT("待机保护","Sleep guard"));
@@ -124,23 +115,23 @@ class Screen final:public tsl::Gui,private Controller{
         auto pair=[](unsigned x,unsigned y){return std::to_string(x)+" / "+std::to_string(y);};
         window->setValue(active?std::to_string(s.width):"--");
         tap->setValue(active?pair(s.tap,s.trim):"--");
-        groups->setText(training?"train_pass / train_tap":"deep.widths7[]");
+        groups->setText(training?SD_TEXT("失败轮次 / Tap","Pass / Tap"):SD_TEXT("各组窗口","Window widths"));
         groups->setValue(training?pair(tune.pass,tune.tap):active && !s.cached?pair(s.a,s.b)+(s.c?" / "+std::to_string(s.c):""):"--");
-        window->setText(training?"deep.train_irq":"deep.confirmed");
+        window->setText(training?SD_TEXT("错误中断","Error IRQ"):SD_TEXT("有效窗口","Valid window"));
         if(training) {
             char mask[12];std::snprintf(mask,sizeof(mask),"%05X",tune.irq);
             window->setValue(mask);
         }
         check->setValue(active?pair(s.checks,4):"--");
-        samples->setText(active && s.cached?"cached29 · scans":active && s.native?"samples[] · native26":"sum(deep.samples)");
-        samples->setValue(active?std::to_string(s.scans):"--");
+        samples->setText(active && s.native?SD_TEXT("恢复重训","Recovery samples"):SD_TEXT("实测采样","Actual samples"));
+        samples->setValue(active?(s.cached?SD_TEXT("缓存 · 19","Cache · 19"):std::to_string(s.scans)):"--");
     }
 public:
     Element* createUI()override{
-        auto *frame=new BrandFrame("R44.3  /  DDR166  ·  @SABER-BLUE");
+        auto *frame=new BrandFrame("R44.4  /  DDR166  ·  @SABER-BLUE");
         auto *list=new List();
         auto row=[&](const char* label){auto* p=new ListItem(label,"--");list->addItem(p);return p;};
-        toggle=row(SD_TEXT("使用 DDR166", "Enable DDR166"));
+        toggle=row(SD_TEXT("切换协议", "Switch protocol"));
         toggle->setClickListener([this](u64 keys){if(keys&HidNpadButton_A){if(!waitId){flip();
             const u64 start38=flushed42;
             prime34([start38](){
@@ -185,8 +176,8 @@ public:
             }
             paint();return true;
         });
-        samples=row("sum(deep.samples)");check=row("deep.compare_ok");
-        groups=row("deep.widths7[]");window=row("deep.confirmed");tap=row("r.tap / deep.trim");
+        samples=row(SD_TEXT("实测采样", "Actual samples"));check=row(SD_TEXT("参考读校验", "Read checks"));
+        groups=row(SD_TEXT("各组窗口", "Window widths"));window=row(SD_TEXT("有效窗口", "Valid window"));tap=row("Tap / Trim");
         frame->setContent(list);return frame;
     }
     void update()override{if(nowMs()>=next){readStatus();paint();}}
