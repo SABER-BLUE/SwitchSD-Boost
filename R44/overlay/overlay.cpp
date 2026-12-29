@@ -27,7 +27,7 @@ static bool file166(const char* path,char* data,bool write){
 #include "controller.hpp"
 #include "crt45.hpp"
 #include "ascii47.hpp"
-extern "C" const char menu47[150*144];
+extern "C" const char menu47[113*120];
 asm(".pushsection .rodata\n.balign 8\n.global menu47\nmenu47:\n.incbin \"menu47.txt\"\n.popsection");
 static bool photo45;
 static ui45::Clicks clicks45;
@@ -165,7 +165,7 @@ class Screen final:public tsl::Gui,private Controller{
     }
 public:
     Element* createUI()override{
-        auto *frame=new BrandFrame("R44.9  /  DDR166  ·  @SABER-BLUE");
+        auto *frame=new BrandFrame("R44.10  /  DDR166  ·  @SABER-BLUE");
         auto *list=new List();
         auto row=[&](const char* label){auto* p=new MenuRow48(label,"--");list->addItem(p);return p;};
         toggle=row(SD_TEXT("切换协议", "Switch protocol"));
