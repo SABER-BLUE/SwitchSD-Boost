@@ -3,6 +3,17 @@
 #include <cassert>
 #include <cstdio>
 int main(int argc,char**){
+    for(int gain=5;gain<=32;gain++)for(int x=0;x<2;x++){
+        for(int p=0;p<65536;p++){
+            auto color=ui45::phosphor46(p,x,gain);
+            assert((color&0xf00f)==0xe000 && ((color>>4)&15)<=7);
+            assert(((color>>8)&15)==((color>>4)&15)/4);
+        }
+    }
+    for(int y=0;y<720;y++){
+        assert(ui45::gain46(y,y)>ui45::gain46(y,-24));
+        if(!(y&1))assert(ui45::gain46(y,y)>ui45::gain46(y+1,y));
+    }
     ui45::Clicks seq;
     for(int n=1;n<=12;n++){
         seq={};
@@ -27,5 +38,5 @@ int main(int argc,char**){
         });
         if(argc>1)fwrite(buf,1,sizeof(buf),stdout);
     }
-    if(argc==1)puts("PASS CRT loop, 80 ms fade, single tap, 2-12 taps and stale events");
+    if(argc==1)puts("PASS green phosphor, scanlines, CRT loop, 80 ms fade, single tap, 2-12 taps and stale events");
 }

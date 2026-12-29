@@ -41,8 +41,12 @@ public:
         int mix=fade45.value(now);
         if(!photo45 && !mix){OverlayFrame::draw(r);return;}
         if(photo45 && tsl::cfg::FramebufferWidth==448 && tsl::cfg::FramebufferHeight==720){
-            for(int y=0;y<720;y++)for(int x=0;x<448;x++)
-                r->setPixel(x,y,R::a(ui45::dim(menu45[(y/2)*224+x/2],x,y)));
+            const int beam=int(now%4800)*768/4800-24;
+            for(int y=0;y<720;y++){
+                int gain=ui45::gain46(y,beam);
+                for(int x=0;x<448;x++)
+                    r->setPixel(x,y,R::a(ui45::phosphor46(menu45[(y/2)*224+x/2],x,gain)));
+            }
         }else r->fillScreen(R::a(tsl::style::color::ColorFrameBackground));
         r->drawRect(447,0,1,720,R::a(0xf222));
         if(mix<255)r->drawString("SD Boost",false,20,50,30,R::a(tsl::Color(15,15,15,15-mix/17)));
@@ -149,7 +153,7 @@ class Screen final:public tsl::Gui,private Controller{
     }
 public:
     Element* createUI()override{
-        auto *frame=new BrandFrame("R44.5  /  DDR166  ·  @SABER-BLUE");
+        auto *frame=new BrandFrame("R44.6  /  DDR166  ·  @SABER-BLUE");
         auto *list=new List();
         auto row=[&](const char* label){auto* p=new ListItem(label,"--");list->addItem(p);return p;};
         toggle=row(SD_TEXT("切换协议", "Switch protocol"));

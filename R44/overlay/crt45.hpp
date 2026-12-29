@@ -31,10 +31,20 @@ struct Fade {
         if(next!=target){from=value(now);target=next;start=now;}
     }
 };
-inline uint16_t dim(uint16_t p,int x,int y){
-    int b=5+((x&1)*2+(y&1))*8;
-    int r=((p&31)*6+b)>>5,g=(((p>>5)&63)*6+b*2)>>6,blue=((p>>11)*6+b)>>5;
-    return 0xe000|(blue<<8)|(g<<4)|r;
+// One green phosphor ramp, RGB565 source -> RGBA4444. No extra frame buffer.
+inline int gain46(int y,int beam){
+    int d=y-beam;
+    if(d<0)d=-d;
+    int boost=d<24?(24-d)/4:0;
+    int margin=y<100?100-y:y>620?y-620:0;
+    return ((y&1)?15:26)+boost-margin/10;
+}
+inline uint16_t phosphor46(uint16_t p,int x,int gain){
+    // Weight red and blue as five-bit channels, green as six-bit.
+    int luma=((p&31)*5+((p>>5)&63)*5+(p>>11)*2);
+    int light=(luma*luma*gain+((x&1)?280000:710000))>>20;
+    if(light>7)light=7;
+    return 0xe000|(light<<4)|((light/4)<<8);
 }
 constexpr int W=336,H=56;
 struct CRT {

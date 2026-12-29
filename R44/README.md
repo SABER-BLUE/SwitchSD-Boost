@@ -1,4 +1,4 @@
-# SD Boost · R44.5 / Ultrahand 1.1.20 · SABER-BLUE
+# SD Boost · R44.6 / Ultrahand 1.1.21 · SABER-BLUE
 
 **风险：可能黑屏、待机重启或损坏数据。仅在已备份的备用卡和 emuMMC 上测试。未通过实机稳定性验收。**
 
@@ -6,11 +6,11 @@
 
 ## 菜单操作
 
-单击「切换协议」后等 350 ms 确认单击。连续点击 10 次（每次间隔不超过 350 ms）可切换半透明插画背景，期间不发切换协议命令。再次十击恢复默认。偏好只在插件进程内保存。2 至 9 击不执行操作。确认 DDR166 后标题变为绿色 CRT 动画，回到 SDR104 恢复普通标题。过渡时间设为 80 ms，不含手势判定和实际训练时间。
+单击「切换协议」后等 350 ms 确认单击。连续点击 10 次（每次间隔不超过 350 ms）可切换半透明绿色单色 CRT 插画背景（扫描亮带每 4.8 秒循环一次），期间不发切换协议命令。再次十击恢复默认。偏好只在插件进程内保存。2 至 9 击不执行操作。确认 DDR166 后标题变为绿色 CRT 动画，回到 SDR104 恢复普通标题。过渡时间设为 80 ms，不含手势判定和实际训练时间。
 
 ## 安装和使用
 
-已安装 R44.1 至 R44.4 时，只需退出插件并替换 `switch/.overlays/SwitchSD166.ovl`。无需覆盖已有开机偏好。
+已安装 R44.1 至 R44.5 时，只需退出插件并替换 `switch/.overlays/SwitchSD166.ovl`。无需覆盖已有开机偏好。
 
 选择「切换协议」可在 SDR104 和 DDR166 之间切换。「当前协议」显示实测模式。「待机保护」显示 READY 后即可尝试升档。
 
@@ -26,7 +26,7 @@
 
 ## English
 
-Tap Switch protocol once and wait 350 ms. Ten consecutive taps within 350 ms of each other toggle the local illustration without requesting a protocol change. Repeat to revert. The preference lasts only for this overlay process. The 80 ms title transition follows the observed mode and excludes gesture recognition and training time.
+Tap Switch protocol once and wait 350 ms. Ten consecutive taps within 350 ms of each other toggle the green CRT background with a 4.8-second scan cycle without requesting a protocol change. Repeat to revert. The preference lasts only for this overlay process. The 80 ms title transition follows the observed mode and excludes gesture recognition and training time.
 
 Experimental. Crashes and data loss are possible. Back up the card, saves and emuMMC first. Use a spare card only. No PC app is needed. The module retains USB diagnostics. Connect only to trusted devices.
 
@@ -34,6 +34,6 @@ Power off and merge the contents of SD into the card root. Use the existing Heka
 
 ## Source and checks
 
-Based on SABER-BLUE/SwitchSD-Boost R44. R44.5 changes only the overlay from R44.1. The kernel and emuMMC driver are unchanged.
+Based on SABER-BLUE/SwitchSD-Boost R44. R44.6 changes only the overlay from R44.1. The kernel and emuMMC driver are unchanged.
 
 Run bash test.sh on Linux with GCC/G++ and UBSan. Build with bash build.sh (set TC and ELF2KIP), bash bridge/build.sh and bash overlay/offline.sh (devkitA64, libnx and switch-tools on PATH, DEVKITPRO set). Use bash kernel/build-kernel.sh with the Atmosphère build dependencies for the bundled source snapshot and SleepTrace patch. Copy rebuilt files into their matching prebuilt paths before running python3 package.py. The English overlay replaces the Chinese overlay at the same path.
